@@ -1,7 +1,5 @@
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/motion/input"
-import { CenterMorphModal, CenterMorphModalContent } from "@/components/motion/center-morph-modal"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   DndContext,
@@ -27,18 +25,7 @@ import { Outline } from "./components/Outline"
 import { Canvas, ProjectNavbarEditor } from "./components/Canvas"
 import { PageContent, resolveNavbarProps } from "./components/PageContent"
 import { BuilderHeader } from "./components/BuilderHeader"
-import { ThemeEditorPanel } from "@/pages/themes/components/ThemeEditorPanel"
-import { ThemeDeleteDialog } from "@/pages/themes/components/ThemeDeleteDialog"
-import { ThemeRenameDialog } from "@/pages/themes/components/ThemeRenameDialog"
-import {
-  createTheme,
-  deleteTheme,
-  listThemes,
-  updateTheme as updateSavedTheme,
-  type SavedTheme,
-} from "@/services/projects/theme.service"
-import { defaultProjectTheme, themePresets, themeVariables, type ColorKey, type ProjectTheme } from "./lib/project-theme"
-import { savedThemeDraft, updateThemeColor } from "@/pages/themes/lib/theme-lab"
+import { defaultProjectTheme, themeVariables } from "./lib/project-theme"
 import { uid } from "./lib/document"
 import { useBuilder } from "./lib/use-builder"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
@@ -90,7 +77,6 @@ export default function BuilderPage() {
     document,
     dispatch,
     adoptTemplateRegions,
-    accessToken,
     saveError,
     saveStatus,
     project,
@@ -125,145 +111,8 @@ export default function BuilderPage() {
   }
   const [outlineOpen, setOutlineOpen] = useState(true)
   const [notice, setNotice] = useState("")
-  const [themeLabOpen, setThemeLabOpen] = useState(false)
   const appliedTheme = document.theme ?? defaultProjectTheme()
-  const [themeDraft, setThemeDraft] = useState<ProjectTheme>(appliedTheme)
-  const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([])
-  const [savedThemePage, setSavedThemePage] = useState(0)
-  const [savedThemeHasMore, setSavedThemeHasMore] = useState(false)
-  const [savedThemeLoadingMore, setSavedThemeLoadingMore] = useState(false)
-  const savedThemeLoadInFlight = useRef(false)
-  const [themeLoading, setThemeLoading] = useState(false)
-  const [themeSaving, setThemeSaving] = useState(false)
-  const [themeError, setThemeError] = useState("")
-  const [themeDeleteTarget, setThemeDeleteTarget] = useState<SavedTheme | null>(null)
-  const [themeRenameTarget, setThemeRenameTarget] = useState<SavedTheme | null>(null)
-  const [examplePromptOpen, setExamplePromptOpen] = useState(false)
-  const [exampleThemeName, setExampleThemeName] = useState("")
-  const [exampleThemeError, setExampleThemeError] = useState("")
-  const [exampleDecision, setExampleDecision] = useState<"unset" | "manual" | "automatic">("unset")
-  const pendingThemeChange = useRef<((theme: ProjectTheme) => ProjectTheme) | null>(null)
-  const projectThemeStyle = themeVariables(themeLabOpen ? themeDraft : appliedTheme)
-  const openThemeLab = () => {
-    setThemeDraft(structuredClone(appliedTheme))
-    setThemeLoading(true)
-    setThemeLabOpen(true)
-  }
-  useEffect(() => {
-    if (!themeLabOpen || !accessToken) return
-    let active = true
-    void listThemes(accessToken, 0, 20)
-      .then((response) => {
-        if (active) {
-          setSavedThemes(response.items)
-          setSavedThemePage(response.page)
-          setSavedThemeHasMore(response.hasNext)
-        }
-      })
-      .catch(() => {
-        if (active) setNotice("Não foi possível carregar seus temas")
-      })
-      .finally(() => { if (active) setThemeLoading(false) })
-    return () => {
-      active = false
-    }
-  }, [themeLabOpen, accessToken])
-  async function loadMoreSavedThemes() {
-    if (!accessToken || !savedThemeHasMore || savedThemeLoadInFlight.current) return
-    savedThemeLoadInFlight.current = true
-    setSavedThemeLoadingMore(true)
-    try {
-      const response = await listThemes(accessToken, savedThemePage + 1, 20)
-      setSavedThemes((current) => {
-        const known = new Set(current.map((theme) => theme.id))
-        return [...current, ...response.items.filter((theme) => !known.has(theme.id))]
-      })
-      setSavedThemePage(response.page)
-      setSavedThemeHasMore(response.hasNext)
-    } catch {
-      setNotice("Não foi possível carregar mais temas")
-    } finally {
-      savedThemeLoadInFlight.current = false
-      setSavedThemeLoadingMore(false)
-    }
-  }
-  const commitTheme = (next: ProjectTheme) => {
-    setThemeDraft(next)
-    dispatch({ type: "project-theme", theme: next })
-  }
-  const isExampleTheme = (theme: ProjectTheme) =>
-    !theme.presetId && Object.hasOwn(themePresets, theme.preset)
-  const applyThemeChange = (change: (theme: ProjectTheme) => ProjectTheme) => {
-    const current = themeDraft
-    if (isExampleTheme(current) && exampleDecision === "unset") {
-      pendingThemeChange.current = change
-      setExampleThemeName(`${current.preset} personalizado`)
-      setExampleThemeError("")
-      setExamplePromptOpen(true)
-      return
-    }
-    commitTheme(change(current))
-  }
-  const handleExampleEdit = async (saveAsTheme: boolean) => {
-    const change = pendingThemeChange.current
-    pendingThemeChange.current = null
-    setExamplePromptOpen(false)
-    if (!change) return
-    const next = change(themeDraft)
-    setExampleDecision(saveAsTheme ? "automatic" : "manual")
-    if (saveAsTheme) {
-      const name = exampleThemeName.trim()
-      if (!name) {
-        setExampleThemeError("Informe um nome para o tema.")
-        pendingThemeChange.current = change
-        setExamplePromptOpen(true)
-        return
-      }
-      if (!accessToken) {
-        setExampleThemeError("Entre na sua conta para salvar temas reutilizáveis.")
-        pendingThemeChange.current = change
-        setExamplePromptOpen(true)
-        return
-      }
-      setThemeSaving(true)
-      try {
-        const created = await createTheme(accessToken, name, next)
-        const saved = savedThemeDraft(created)
-        setSavedThemes((current) => [created, ...current])
-        commitTheme(saved)
-        setThemeError("")
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Não foi possível salvar o tema."
-        setThemeError(message)
-        setNotice(message)
-        commitTheme(next)
-      } finally {
-        setThemeSaving(false)
-      }
-      return
-    }
-    commitTheme(next)
-  }
-  useEffect(() => {
-    if (!accessToken || !themeDraft.presetId) return
-    const selected = savedThemes.find((item) => item.id === themeDraft.presetId)
-    if (!selected || JSON.stringify(selected.configuration) === JSON.stringify({ ...themeDraft, presetId: undefined })) return
-    const timer = window.setTimeout(() => {
-      setThemeSaving(true)
-      void updateSavedTheme(accessToken, {
-        ...selected,
-        configuration: themeDraft,
-      }).then((updated) => {
-        setSavedThemes((current) => current.map((item) => item.id === updated.id ? updated : item))
-        setThemeError("")
-      }).catch((error) => {
-        const message = error instanceof Error ? error.message : "Não foi possível salvar o tema."
-        setThemeError(message)
-        setNotice(message)
-      }).finally(() => setThemeSaving(false))
-    }, 450)
-    return () => window.clearTimeout(timer)
-  }, [accessToken, savedThemes, themeDraft])
+  const projectThemeStyle = themeVariables(appliedTheme)
   const [dragging, setDragging] = useState(false)
   const [dragLabel, setDragLabel] = useState("")
   const [exportOpen, setExportOpen] = useState(false)
@@ -627,6 +476,7 @@ export default function BuilderPage() {
           header={
             <BuilderHeader
               document={document}
+              siteRole={project?.siteRole}
               page={page}
               dispatch={dispatch}
               preview={preview}
@@ -636,10 +486,6 @@ export default function BuilderPage() {
               sidebarCollapsed={sidebarCollapsed}
               toggleSidebar={toggleSidebar}
               outlineOpen={outlineOpen}
-              themeLabOpen={themeLabOpen}
-              onToggleThemeLab={() =>
-                themeLabOpen ? setThemeLabOpen(false) : openThemeLab()
-              }
               setOutlineOpen={setOutlineOpen}
               setNotice={setNotice}
               undo={undo}
@@ -662,56 +508,16 @@ export default function BuilderPage() {
           sidebarLabel="Catálogo de blocos"
           contentClassName="flex min-w-0 flex-col"
           rightSidebar={
-            !preview && themeLabOpen ? (
-              <aside className="builder-ui h-full w-[360px] min-w-0 max-w-[min(360px,100vw)] shrink-0 overflow-hidden border-l border-border bg-card">
-              <ThemeEditorPanel
-                theme={themeDraft}
-                dirty={!themeDraft.presetId || Boolean(savedThemes.find((item) => item.id === themeDraft.presetId) && JSON.stringify(savedThemes.find((item) => item.id === themeDraft.presetId)?.configuration) !== JSON.stringify({ ...themeDraft, presetId: undefined }))}
-                onUpdate={(changes) => applyThemeChange((current) => ({
-                  ...current,
-                  ...changes,
-                  preset: Object.keys(changes).every((key) => key === "mode")
-                    ? current.preset
-                    : current.presetId ? current.preset : "Custom",
-                }))}
-                onColorChange={(key: ColorKey, value) => applyThemeChange((current) => updateThemeColor(current, key, value))}
-                onSelectPreset={(name) => {
-                  const preset = themePresets[name as keyof typeof themePresets]
-                  if (!preset) return
-                  setExampleDecision("unset")
-                  commitTheme({ ...themeDraft, preset: name, presetId: undefined, light: { ...preset.light }, dark: { ...preset.dark } })
-                }}
-                savedThemes={savedThemes}
-                loadingThemes={themeLoading}
-                hasMoreThemes={savedThemeHasMore}
-                loadingMoreThemes={savedThemeLoadingMore}
-                onLoadMoreThemes={() => void loadMoreSavedThemes()}
-                onLoadSavedTheme={(saved) => {
-                  setExampleDecision("unset")
-                  commitTheme(savedThemeDraft(saved))
-                }}
-                saving={themeSaving}
-                onRequestDeleteTheme={setThemeDeleteTarget}
-                onRequestRenameTheme={setThemeRenameTarget}
-                onReset={() => {
-                  setExampleDecision("unset")
-                  commitTheme(defaultProjectTheme())
-                }}
+            !preview && outlineOpen && (
+              <Outline
+                themeStyle={projectThemeStyle}
+                blocks={page.blocks}
+                dispatch={dispatch}
+                onEdit={editBlock}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onClear={() => setConfirm({ type: "clear" })}
               />
-              </aside>
-            ) : (
-              !preview &&
-              outlineOpen && (
-                <Outline
-                  themeStyle={projectThemeStyle}
-                  blocks={page.blocks}
-                  dispatch={dispatch}
-                  onEdit={editBlock}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  onClear={() => setConfirm({ type: "clear" })}
-                />
-              )
             )
           }
         >
@@ -842,93 +648,6 @@ export default function BuilderPage() {
           setName={setName}
           confirm={confirm}
           setConfirm={setConfirm}
-        />
-
-        <CenterMorphModal
-          open={examplePromptOpen}
-          onOpenChange={(open) => {
-            if (!open && examplePromptOpen) void handleExampleEdit(false)
-            if (open) {
-              setExampleThemeName(`${themeDraft.preset} personalizado`)
-              setExampleThemeError("")
-            }
-          }}
-        >
-          <CenterMorphModalContent
-            ariaLabel="Salvar tema de exemplo"
-            closeButtonLabel="Fechar"
-            className="builder-ui space-y-5 rounded-xl border-border bg-card p-5 text-foreground"
-            backdropClassName="bg-black/60"
-          >
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                void handleExampleEdit(true)
-              }}
-              className="space-y-5"
-            >
-              <div>
-                <h2 className="text-base font-semibold">Salvar este tema?</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Ao editar o exemplo, você pode salvá-lo na sua biblioteca. As alterações serão aplicadas ao projeto automaticamente.
-                </p>
-              </div>
-              <Input
-                autoFocus
-                label="Nome do tema"
-                value={exampleThemeName}
-                onChange={setExampleThemeName}
-                maxLength={80}
-                required
-                error={exampleThemeError || undefined}
-              />
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => void handleExampleEdit(false)}>
-                  Editar sem salvar
-                </Button>
-                <Button type="submit" disabled={themeSaving}>
-                  {themeSaving ? "Salvando…" : "Salvar tema"}
-                </Button>
-              </div>
-            </form>
-          </CenterMorphModalContent>
-        </CenterMorphModal>
-        <ThemeDeleteDialog
-          deleteTarget={themeDeleteTarget}
-          deleting={themeSaving}
-          onClose={() => setThemeDeleteTarget(null)}
-          onDelete={() => {
-            if (!accessToken || !themeDeleteTarget) return
-            setThemeSaving(true)
-            void deleteTheme(accessToken, themeDeleteTarget.id)
-              .then(() => {
-                setSavedThemes((current) => current.filter((item) => item.id !== themeDeleteTarget.id))
-                if (themeDraft.presetId === themeDeleteTarget.id) commitTheme(defaultProjectTheme())
-                setThemeDeleteTarget(null)
-              })
-              .catch((error) => setThemeError(error instanceof Error ? error.message : "Não foi possível excluir o tema."))
-              .finally(() => setThemeSaving(false))
-          }}
-        />
-        <ThemeRenameDialog
-          key={`${themeRenameTarget?.id ?? "closed"}:${themeRenameTarget?.name ?? ""}`}
-          theme={themeRenameTarget}
-          saving={themeSaving}
-          error={themeError}
-          onClose={() => setThemeRenameTarget(null)}
-          onRename={(name) => {
-            if (!accessToken || !themeRenameTarget) return
-            setThemeSaving(true)
-            void updateSavedTheme(accessToken, { ...themeRenameTarget, name, configuration: themeDraft.presetId === themeRenameTarget.id ? themeDraft : themeRenameTarget.configuration })
-              .then((updated) => {
-                setSavedThemes((current) => current.map((item) => item.id === updated.id ? updated : item))
-                if (themeDraft.presetId === updated.id) commitTheme({ ...themeDraft, preset: updated.name })
-                setThemeRenameTarget(null)
-                setThemeError("")
-              })
-              .catch((error) => setThemeError(error instanceof Error ? error.message : "Não foi possível renomear o tema."))
-              .finally(() => setThemeSaving(false))
-          }}
         />
 
         {(notice || saveError) && (

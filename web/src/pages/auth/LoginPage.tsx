@@ -129,7 +129,7 @@ export default function LoginPage() {
           <div className="text-right leading-none">
             <Link
               to={`${webPaths.forgotPassword}?email=${encodeURIComponent(email.trim())}`}
-              className="text-sm font-medium text-[#9baefb] hover:text-[#c0cbff] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="text-sm font-medium text-primary hover:text-primary/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Esqueci minha senha
             </Link>

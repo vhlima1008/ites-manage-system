@@ -53,6 +53,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-border-strong: var(--ites-border-strong);
   --color-field: var(--field);
@@ -101,6 +103,8 @@
   --popover-foreground: var(--foreground);
   --primary: #24724f; /* Cor principal dos controles e ações. */
   --primary-foreground: #ffffff;
+  --success: #16803d;
+  --warning: #b7791f;
   --secondary: #f5f5f5;
   --secondary-foreground: #262626;
   --muted: #f5f5f5;
@@ -115,6 +119,11 @@
   --input: var(--input-border); /* Compatibilidade com o mapeamento existente. */
   --overlay-border: var(--border);
   --ring: #24724f;
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--accent);
+  --chart-4: var(--destructive);
+  --chart-5: var(--secondary);
 
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
@@ -126,8 +135,8 @@
   --sidebar-ring: var(--ring);
 
   /* Gradientes institucionais com contraste adequado para ações. */
-  --ites-brand-gradient: linear-gradient(110deg, #9bc9a8 0%, #4c956b 45%, #174d38 100%);
-  --ites-cta-gradient: linear-gradient(110deg, #2f8054 0%, #24724f 65%, #174d38 100%);
+  --ites-brand-gradient: linear-gradient(110deg, color-mix(in srgb, var(--primary) 35%, var(--card)) 0%, var(--primary) 52%, color-mix(in srgb, var(--primary) 75%, var(--foreground)) 100%);
+  --ites-cta-gradient: linear-gradient(110deg, color-mix(in srgb, var(--primary) 78%, var(--foreground)) 0%, var(--primary) 65%, color-mix(in srgb, var(--primary) 60%, var(--foreground)) 100%);
   --ites-badge-gradient: var(--ites-brand-gradient);
 
   /* Área de edição com superfícies neutras. */
@@ -174,6 +183,8 @@
   --popover-foreground: var(--foreground);
   --primary: #9bc9a8;
   --primary-foreground: #101010;
+  --success: #4ade80;
+  --warning: #fbbf24;
   --secondary: #222222;
   --secondary-foreground: #e5e5e5;
   --muted: #222222;
@@ -188,6 +199,11 @@
   --input: var(--input-border);
   --overlay-border: var(--border);
   --ring: #9bc9a8;
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--accent);
+  --chart-4: var(--destructive);
+  --chart-5: var(--secondary);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -228,9 +244,9 @@
 
 /* Aplicar somente a uma ação explicitamente definida como CTA principal. */
 .ites-cta-gradient:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #174d38;
+  background-color: var(--primary);
   background-image: var(--ites-cta-gradient);
-  color: #ffffff;
+  color: var(--primary-foreground);
   border-color: transparent;
 }
 .ites-cta-gradient:hover:not(:disabled):not([aria-disabled="true"]) {

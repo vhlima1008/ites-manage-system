@@ -230,7 +230,7 @@ export default function PublicationDetailsPage() {
           <AlertDialogDescription>Esta ação colocará imediatamente a publicação v{restoreVersion?.number} no ar, substituindo a versão pública atual. O rascunho do projeto não será alterado.</AlertDialogDescription>
         </AlertDialogHeader>
         {restoreReview?.state === "PENDING" ? <p className="text-sm text-muted-foreground">Solicitação de revisão da revisão {restoreReview.projectRevision} pendente.</p> : null}
-        {restoreReview?.state === "APPROVED" ? <p className="text-sm text-emerald-700">A revisão foi aprovada por outra pessoa.</p> : null}
+        {restoreReview?.state === "APPROVED" ? <p className="text-sm text-success">A revisão foi aprovada por outra pessoa.</p> : null}
         {restoreReview?.state === "REJECTED" ? <p className="text-sm text-destructive">A solicitação foi rejeitada.</p> : null}
         {restoreError && <p role="alert" className="text-sm text-destructive">{restoreError}</p>}
         <AlertDialogFooter>

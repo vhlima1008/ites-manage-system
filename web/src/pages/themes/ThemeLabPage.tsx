@@ -5,7 +5,7 @@ import { PlatformBreadcrumb } from "@/layout/PlatformBreadcrumb"
 import { AppSidebar } from "@/layout/PlatformSidebar"
 import { WorkAreaPageHeader } from "@/layout/WorkAreaPageHeader"
 import { Button } from "@/components/ui/button"
-import { Plus, Save } from "lucide-react"
+import { Check, Palette, Plus, Save } from "lucide-react"
 import { Input } from "@/components/motion/input"
 import {
   CenterMorphModal,
@@ -21,15 +21,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useThemeLab } from "./lib/use-theme-lab"
-import type { ThemePreviewKind } from "./lib/theme-lab"
+import { isThemeDirty, type ThemePreviewKind } from "./lib/theme-lab"
 import { ThemeEditorPanel } from "./components/ThemeEditorPanel"
 import { ThemeDeleteDialog } from "./components/ThemeDeleteDialog"
 import { ThemeRenameDialog } from "./components/ThemeRenameDialog"
 import { ThemePreviewPanel } from "./components/ThemePreviewPanel"
 import type { SavedTheme } from "@/services/projects/theme.service"
+import { useTheme } from "@/components/theme-provider"
 
 export default function ThemeLabPage() {
   const { accessToken } = useAuth()
+  const { platformTheme, setPlatformTheme } = useTheme()
   const [autoCreateDraft, setAutoCreateDraft] = useState(false)
   const {
     dirty,
@@ -152,6 +154,8 @@ export default function ThemeLabPage() {
   }
 
   const showSaveThemeButton = exampleEditDecision === "manual" && dirty && !theme.presetId
+  const isPlatformThemeApplied =
+    platformTheme !== null && !isThemeDirty(theme, platformTheme)
 
   return (
     <MainLayout
@@ -187,9 +191,22 @@ export default function ThemeLabPage() {
       <main className="mx-auto flex h-full min-h-0 w-full max-w-[1700px] flex-col gap-5 overflow-hidden px-5 py-6 sm:px-8 lg:px-10">
         <WorkAreaPageHeader
           title="Meus temas"
-          description="Desenvolva identidades visuais reutilizáveis para seus projetos."
+          description="Personalize cores e estilos compartilhados pelo painel, editor e áreas de gestão."
           action={(
             <>
+              <Button
+                className="w-full sm:w-auto"
+                variant={isPlatformThemeApplied ? "secondary" : "default"}
+                disabled={isPlatformThemeApplied || saving}
+                onClick={() => setPlatformTheme(theme)}
+              >
+                {isPlatformThemeApplied ? (
+                  <Check data-icon="inline-start" aria-hidden="true" />
+                ) : (
+                  <Palette data-icon="inline-start" aria-hidden="true" />
+                )}
+                {isPlatformThemeApplied ? "Aplicado à plataforma" : "Aplicar à plataforma"}
+              </Button>
               <CenterMorphModal
                 open={createThemeDialogOpen}
                 onOpenChange={(open) => {
@@ -210,7 +227,7 @@ export default function ThemeLabPage() {
                   closeButtonLabel="Fechar"
                   dismissible={!saving}
                   showCloseButton={!saving}
-                  className="dark builder-ui space-y-5 rounded-xl border-border bg-card p-5 text-foreground"
+                  className="builder-ui space-y-5 rounded-xl border-border bg-card p-5 text-foreground"
                   backdropClassName="bg-black/60"
                 >
                   <form

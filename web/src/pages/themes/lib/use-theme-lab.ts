@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useTheme } from "@/components/theme-provider"
 import {
   createTheme,
   deleteTheme,
@@ -22,9 +23,12 @@ export function useThemeLab(
   accessToken: string | null | undefined,
   autoCreateDraft: boolean
 ) {
-  const [theme, setTheme] = useState<ProjectTheme>(() => defaultProjectTheme())
+  const { platformTheme } = useTheme()
+  const [theme, setTheme] = useState<ProjectTheme>(() =>
+    structuredClone(platformTheme ?? defaultProjectTheme())
+  )
   const [savedTheme, setSavedTheme] = useState<ProjectTheme>(() =>
-    defaultProjectTheme()
+    structuredClone(platformTheme ?? defaultProjectTheme())
   )
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([])
   const [savedThemesPage, setSavedThemesPage] = useState(0)

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { useEffect, useState } from "react"
 import { PageContent } from "@/pages/editor/components/PageContent"
+import { defaultProjectTheme, themeVariables } from "@/pages/editor/lib/project-theme"
 import { definitions } from "@/utils/blocks"
 import type { BuilderDocument } from "@/pages/editor/lib/document"
 import { useAuth } from "@/context/auth/auth.context"
@@ -30,6 +31,6 @@ export default function PortalPage() {
   const canEditPages = Boolean(accessToken && rootProject?.token === accessToken)
   return <main className="ites-page">
     <header className="ites-header"><strong>ITES · IFRJ Niterói</strong><nav>{canEditPages && <Link to={`/editor/${rootProject!.id}`}>Editar página inicial</Link>}<Link to="/entrar">Entrar</Link><Link to="/cadastro">Solicitar acesso</Link><Link to="/demandas">Minhas demandas</Link></nav></header>
-    {published?.pages[0] ? <PageContent page={published.pages[0]} /> : <section className="ites-card" role="status"><h1>{unavailable ? "Portal temporariamente indisponível" : "Carregando portal institucional…"}</h1><p>{unavailable ? "A equipe responsável está verificando a publicação institucional." : ""}</p><Link to="/entrar">Acessar a plataforma</Link></section>}
+    {published?.pages[0] ? <div className="builder-authored-content" style={themeVariables(published.theme ?? defaultProjectTheme())}><PageContent page={published.pages[0]} /></div> : <section className="ites-card" role="status"><h1>{unavailable ? "Portal temporariamente indisponível" : "Carregando portal institucional…"}</h1><p>{unavailable ? "A equipe responsável está verificando a publicação institucional." : ""}</p><Link to="/entrar">Acessar a plataforma</Link></section>}
   </main>
 }

@@ -20,7 +20,6 @@ import {
   ExternalLink,
   PanelRight,
   PanelRightClose,
-  Palette,
   Undo,
   Redo,
 } from "lucide-react"
@@ -58,8 +57,6 @@ interface Props {
   sidebarCollapsed: boolean
   toggleSidebar: () => void
   outlineOpen: boolean
-  themeLabOpen: boolean
-  onToggleThemeLab: () => void
   setOutlineOpen: Dispatch<SetStateAction<boolean>>
   setNotice: (value: string) => void
   undo: () => void
@@ -86,8 +83,6 @@ export function BuilderHeader({
   sidebarCollapsed,
   toggleSidebar,
   outlineOpen,
-  themeLabOpen,
-  onToggleThemeLab,
   setOutlineOpen,
   setNotice,
   undo,
@@ -303,19 +298,6 @@ export function BuilderHeader({
           <PublicationControl token={accessToken} projectId={projectId} projectRevision={projectRevision} persisted={persisted} saveStatus={saveStatus} onNotice={setNotice} />
           <DraftHistoryControl token={accessToken} projectId={projectId} projectRevision={projectRevision}
             persisted={persisted} saveStatus={saveStatus} onRestored={onRestored} />
-          <Button 
-            variant={themeLabOpen ? "outline" : "secondary"} 
-            size="sm" 
-            className="builder-toolbar-action shrink-0 px-2.5" 
-            aria-pressed={themeLabOpen} 
-            onClick={onToggleThemeLab} 
-            title="Meus temas"
-          >
-            <Palette />
-            <span className="hidden lg:inline">
-              Temas
-            </span>
-          </Button>
           <ProjectMenu
             document={document}
             dispatch={dispatch}

@@ -1,4 +1,10 @@
 import * as React from "react"
+import {
+  defaultProjectTheme,
+  parseProjectTheme,
+  themeVariables,
+  type ProjectTheme,
+} from "@/pages/editor/lib/project-theme"
 
 type Theme = "dark" | "light" | "system"
 type ResolvedTheme = "dark" | "light"
@@ -13,11 +19,18 @@ type ThemeProviderProps = {
 type ThemeProviderState = {
   theme: Theme
   setTheme: (theme: Theme) => void
+  platformTheme: ProjectTheme | null
+  setPlatformTheme: (theme: ProjectTheme | null) => void
 }
 
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const LEGACY_PLATFORM_THEME_KEY = "builder-platform-theme"
+const PLATFORM_THEME_STORAGE_KEY = "ites-platform-theme:v1"
+const LEGACY_PLATFORM_THEME_STORAGE_KEY = "ites-platform-theme"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
+const PLATFORM_THEME_PROPERTIES = Object.keys(
+  themeVariables(defaultProjectTheme())
+).filter((property) => property.startsWith("--"))
 
 const ThemeProviderContext = React.createContext<
   ThemeProviderState | undefined
@@ -37,6 +50,52 @@ function getSystemTheme(): ResolvedTheme {
   }
 
   return "light"
+}
+
+function readPlatformTheme(): ProjectTheme | null {
+  try {
+    const storedTheme = localStorage.getItem(PLATFORM_THEME_STORAGE_KEY)
+    const legacyTheme = storedTheme
+      ? null
+      : localStorage.getItem(LEGACY_PLATFORM_THEME_STORAGE_KEY)
+    const value = storedTheme ?? legacyTheme
+    if (!value) return null
+
+    const parsedTheme = parseProjectTheme(JSON.parse(value)) ?? null
+    if (parsedTheme && legacyTheme) {
+      localStorage.setItem(PLATFORM_THEME_STORAGE_KEY, JSON.stringify(parsedTheme))
+      localStorage.removeItem(LEGACY_PLATFORM_THEME_STORAGE_KEY)
+    } else if (!parsedTheme) {
+      localStorage.removeItem(storedTheme ? PLATFORM_THEME_STORAGE_KEY : LEGACY_PLATFORM_THEME_STORAGE_KEY)
+    }
+    return parsedTheme
+  } catch {
+    return null
+  }
+}
+
+function applyPlatformTheme(
+  platformTheme: ProjectTheme | null,
+  mode: ResolvedTheme
+) {
+  const root = document.documentElement
+
+  if (!platformTheme) {
+    for (const property of PLATFORM_THEME_PROPERTIES) {
+      root.style.removeProperty(property)
+    }
+    root.style.removeProperty("color-scheme")
+    return
+  }
+
+  const variables = themeVariables({ ...platformTheme, mode })
+  for (const [property, value] of Object.entries(variables)) {
+    if (property === "colorScheme") {
+      root.style.colorScheme = String(value)
+    } else if (property.startsWith("--")) {
+      root.style.setProperty(property, String(value))
+    }
+  }
 }
 
 function disableTransitionsTemporarily() {
@@ -85,6 +144,9 @@ export function ThemeProvider({
 
     return defaultTheme
   })
+  const [platformTheme, setPlatformThemeState] = React.useState<ProjectTheme | null>(
+    readPlatformTheme
+  )
   const setTheme = React.useCallback(
     (nextTheme: Theme) => {
       localStorage.setItem(storageKey, nextTheme)
@@ -92,6 +154,22 @@ export function ThemeProvider({
     },
     [storageKey]
   )
+  const setPlatformTheme = React.useCallback((nextTheme: ProjectTheme | null) => {
+    const parsedTheme = nextTheme ? parseProjectTheme(nextTheme) ?? null : null
+    if (nextTheme && !parsedTheme) return
+
+    try {
+      if (parsedTheme) {
+        localStorage.setItem(PLATFORM_THEME_STORAGE_KEY, JSON.stringify(parsedTheme))
+      } else {
+        localStorage.removeItem(PLATFORM_THEME_STORAGE_KEY)
+      }
+      localStorage.removeItem(LEGACY_PLATFORM_THEME_STORAGE_KEY)
+    } catch {
+      // A theme remains active for this session if browser storage is unavailable.
+    }
+    setPlatformThemeState(parsedTheme)
+  }, [])
   const applyTheme = React.useCallback(
     (nextTheme: Theme) => {
       const root = document.documentElement
@@ -103,12 +181,13 @@ export function ThemeProvider({
 
       root.classList.remove("light", "dark")
       root.classList.add(resolvedTheme)
+      applyPlatformTheme(platformTheme, resolvedTheme)
 
       if (restoreTransitions) {
         restoreTransitions()
       }
     },
-    [disableTransitionOnChange]
+    [disableTransitionOnChange, platformTheme]
   )
 
   React.useEffect(() => {
@@ -130,15 +209,34 @@ export function ThemeProvider({
     }
   }, [theme, applyTheme])
 
+  React.useEffect(() => () => {
+    const root = document.documentElement
+    root.classList.remove("light", "dark")
+    applyPlatformTheme(null, "light")
+  }, [])
+
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
-      if (event.storageArea !== localStorage) {
+      try {
+        if (event.storageArea !== localStorage) return
+      } catch {
         return
       }
 
-      if (event.key !== storageKey) {
+      if (event.key === PLATFORM_THEME_STORAGE_KEY) {
+        if (!event.newValue) {
+          setPlatformThemeState(null)
+          return
+        }
+        try {
+          setPlatformThemeState(parseProjectTheme(JSON.parse(event.newValue)) ?? null)
+        } catch {
+          setPlatformThemeState(null)
+        }
         return
       }
+
+      if (event.key !== storageKey) return
 
       if (isTheme(event.newValue)) {
         setThemeState(event.newValue)
@@ -159,8 +257,10 @@ export function ThemeProvider({
     () => ({
       theme,
       setTheme,
+      platformTheme,
+      setPlatformTheme,
     }),
-    [theme, setTheme]
+    [theme, setTheme, platformTheme, setPlatformTheme]
   )
 
   return (

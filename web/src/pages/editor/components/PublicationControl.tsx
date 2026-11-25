@@ -99,7 +99,7 @@ export function PublicationControl({ token, projectId, projectRevision, persiste
     <Button
       variant="secondary"
       size={publication ? "icon-sm" : "sm"}
-      className={publication?.active ? "text-emerald-600 dark:text-emerald-400" : undefined}
+      className={publication?.active ? "text-success" : undefined}
       disabled={!persisted || loadedProjectId !== projectId || publishing}
       aria-label={publication ? "Informações da publicação" : "Publicar projeto"}
       title={publication ? "Informações da publicação" : "Publicar projeto"}
@@ -121,7 +121,7 @@ export function PublicationControl({ token, projectId, projectRevision, persiste
           </div>
           {!saved && <p className="text-sm text-amber-600">Aguarde o projeto terminar de salvar antes de publicar.</p>}
           {currentReview?.state === "PENDING" && <p className="text-sm text-muted-foreground">Solicitação de revisão da revisão {currentReview.projectRevision} pendente.</p>}
-          {currentReview?.state === "APPROVED" && <p className="text-sm text-emerald-700">A revisão {currentReview.projectRevision} foi aprovada.</p>}
+          {currentReview?.state === "APPROVED" && <p className="text-sm text-success">A revisão {currentReview.projectRevision} foi aprovada.</p>}
           {currentReview?.state === "REJECTED" && <p className="text-sm text-destructive">A solicitação foi rejeitada. Você pode solicitar uma nova revisão.</p>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2"><Button variant="ghost" disabled={publishing} onClick={() => setMode(publication ? "details" : "closed")}>Cancelar</Button>

@@ -329,6 +329,7 @@ export function themeVariables(
   theme: ProjectTheme
 ): CSSProperties {
   const colors = theme[theme.mode]
+  const primaryForeground = theme.mode === "dark" ? "#0b1420" : "#ffffff"
 
   return {
     "--background": colors.background,
@@ -341,8 +342,7 @@ export function themeVariables(
     "--popover-foreground": colors.foreground,
 
     "--primary": colors.primary,
-    "--primary-foreground":
-      theme.mode === "dark" ? "#0b1420" : "#ffffff",
+    "--primary-foreground": primaryForeground,
 
     "--secondary": colors.secondary,
     "--secondary-foreground": colors.foreground,
@@ -354,9 +354,40 @@ export function themeVariables(
     "--muted-foreground": colors.muted,
 
     "--border": colors.border,
+    "--ites-border-strong": colors.border,
+    "--field": colors.secondary,
+    "--input-border": colors.border,
     "--input": colors.border,
+    "--overlay-border": colors.border,
     "--ring": colors.primary,
+    "--success": colors.success,
+    "--warning": colors.accent,
     "--destructive": colors.destructive,
+
+    "--sidebar": colors.card,
+    "--sidebar-foreground": colors.foreground,
+    "--sidebar-primary": colors.primary,
+    "--sidebar-primary-foreground": primaryForeground,
+    "--sidebar-accent": colors.accent,
+    "--sidebar-accent-foreground": colors.foreground,
+    "--sidebar-border": colors.border,
+    "--sidebar-ring": colors.primary,
+
+    "--ites-green": colors.primary,
+    "--ites-forest": colors.primary,
+    "--ites-sage": colors.accent,
+    "--ites-cream": colors.background,
+    "--ites-red": colors.destructive,
+    "--ites-orange": colors.accent,
+    "--chart-1": colors.primary,
+    "--chart-2": colors.success,
+    "--chart-3": colors.accent,
+    "--chart-4": colors.destructive,
+    "--chart-5": colors.secondary,
+
+    "--ites-brand-gradient": `linear-gradient(110deg, color-mix(in srgb, ${colors.primary} 35%, ${colors.card}) 0%, ${colors.primary} 52%, color-mix(in srgb, ${colors.primary} 75%, ${colors.foreground}) 100%)`,
+    "--ites-cta-gradient": `linear-gradient(110deg, color-mix(in srgb, ${colors.primary} 78%, ${colors.foreground}) 0%, ${colors.primary} 65%, color-mix(in srgb, ${colors.primary} 60%, ${colors.foreground}) 100%)`,
+    "--ites-badge-gradient": "var(--ites-brand-gradient)",
 
     "--builder-heading-font":
       `"${normalizeProjectFont(theme.headingFont)}", system-ui, sans-serif`,
@@ -364,10 +395,16 @@ export function themeVariables(
     "--builder-body-font":
       `"${normalizeProjectFont(theme.bodyFont)}", system-ui, sans-serif`,
 
+    "--font-heading":
+      `"${normalizeProjectFont(theme.headingFont)}", system-ui, sans-serif`,
+    "--font-sans":
+      `"${normalizeProjectFont(theme.bodyFont)}", system-ui, sans-serif`,
+
     "--builder-heading-scale": `${theme.headingSize / 100}`,
     "--builder-body-scale": `${theme.bodySize / 100}`,
     "--builder-line-height": `${theme.lineHeight}`,
     "--builder-letter-spacing": `${theme.letterSpacing}px`,
+    "--radius": `${theme.radius}px`,
     "--builder-radius": `${theme.radius}px`,
 
     "--builder-shadow": theme.shadow

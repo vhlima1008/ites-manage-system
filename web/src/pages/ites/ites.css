@@ -2,3 +2,33 @@
 .ites-toolbar{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.5rem 0}.ites-toolbar button,.ites-toolbar select{padding:.6rem}.ites-card label{display:grid;gap:.3rem;margin:.6rem 0}.ites-card input{padding:.6rem;max-width:100%}
 .ites-eyebrow{color:#42715e;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;font-weight:700}.ites-metric{font-size:2rem}.ites-analytics-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.ites-table-wrap{overflow-x:auto}.ites-table{width:100%;border-collapse:collapse}.ites-table th,.ites-table td{text-align:left;vertical-align:top;padding:.7rem;border-bottom:1px solid #d6e0d8}.ites-editor-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(320px,1.2fr);gap:1rem;align-items:start}.ites-block-row{display:flex;justify-content:space-between;gap:.5rem;border-bottom:1px solid #d6e0d8;padding:.6rem 0}.ites-block-row.is-selected{background:#edf5ef}.ites-block-row button{padding:.35rem .5rem}.ites-block-select{flex:1;text-align:left}.ites-report{background:white;border:1px solid #9aada4;border-radius:.8rem;padding:1.5rem;margin:1rem auto;max-width:900px}.ites-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem}.ites-report-grid div{border-bottom:1px solid #d6e0d8;padding:.5rem}.ites-report-grid dt{text-transform:capitalize;color:#53685e;font-size:.85rem}.ites-report-grid dd{margin:.25rem 0;font-weight:600}@media(max-width:760px){.ites-editor-layout{grid-template-columns:1fr}.ites-toolbar{align-items:stretch}.ites-toolbar>*{max-width:100%}}@media print{body{background:white!important}.ites-page{background:white;padding:0;color:#111}.ites-header nav,.ites-toolbar button,.ites-card button,.ites-page>p,.ites-page>label,.ites-page>section[aria-label="Filtros do relatório"]{display:none!important}.ites-card{break-inside:avoid;box-shadow:none}.ites-table-wrap{overflow:visible}.ites-table{font-size:9pt}.ites-page:has(.ites-report)>*:not(.ites-report){display:none!important}.ites-report{border:0;max-width:none;padding:0}}
 .ites-dashboard-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;flex:1}.ites-dashboard-fields label,.ites-dashboard-editor>label{display:grid;gap:.3rem}.ites-dashboard-fields input,.ites-dashboard-fields select,.ites-dashboard-editor>label input{font:inherit;border:1px solid #9aada4;border-radius:.35rem;padding:.55rem}.ites-dashboard-editor .ites-block-row{align-items:center}.ites-dashboard-editor .ites-toolbar{justify-content:flex-end}.ites-print-filters{margin:.5rem 0 1rem;font-size:.9rem}
+
+/* O portal institucional também segue a identidade ativa da plataforma. */
+.ites-page{background:var(--background);color:var(--foreground)}
+.ites-header a{color:var(--primary)}
+.ites-hero{background:var(--accent)}
+.ites-card,.ites-report{background:var(--card);border-color:var(--border);color:var(--card-foreground)}
+.ites-button{background:var(--primary);color:var(--primary-foreground)!important}
+.ites-form input,.ites-form select,.ites-form textarea,.ites-dashboard-fields input,.ites-dashboard-fields select,.ites-dashboard-editor>label input{background:var(--background);border-color:var(--input-border);color:var(--foreground)}
+.ites-table th,.ites-table td,.ites-block-row{border-color:var(--border)}
+.ites-block-row.is-selected{background:var(--accent)}
+.ites-eyebrow,.ites-report-grid dt{color:var(--muted-foreground)}
+
+@media print{
+  .ites-page{background:white!important;color:#111!important}
+  .ites-card,.ites-report{background:white!important;color:#111!important}
+}
+
+/* Ajusta os fluxos autenticados aos tokens e às superfícies da plataforma. */
+.ites-admin-content{color:var(--foreground)}
+.ites-admin-content .ites-card,.ites-admin-content .ites-report{background:var(--card);border-color:var(--border);color:var(--card-foreground)}
+.ites-admin-content .ites-form{max-width:none}
+.ites-admin-content input,.ites-admin-content select,.ites-admin-content textarea{background:var(--background);border-color:var(--input-border);color:var(--foreground)}
+.ites-admin-content button:not(.ites-button){border:1px solid var(--border);border-radius:.5rem;background:var(--background);color:var(--foreground);cursor:pointer;padding:.55rem .8rem}
+.ites-admin-content button:not(.ites-button):hover{background:var(--accent)}
+.ites-admin-content button:disabled{cursor:not-allowed;opacity:.5}
+.ites-admin-content .ites-button{background:var(--primary);color:var(--primary-foreground)}
+.ites-admin-content .ites-table th,.ites-admin-content .ites-table td{border-color:var(--border)}
+.ites-admin-content .ites-table th{color:var(--muted-foreground)}
+.ites-admin-content .ites-print-filters{color:var(--muted-foreground)}
+.ites-admin-content .ites-eyebrow{color:var(--primary)}

@@ -1,10 +1,11 @@
 
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft } from "lucide-react"
 
 import { Card } from "@/components/motion/card"
 import { ShaderBackground } from "@/components/motion/shader-background"
+import { useTheme } from "@/components/theme-provider"
 import { webPaths } from "@/router/helpers/route-paths"
 import symbol from "@/assets/brand/ites-mark.svg"
 
@@ -17,26 +18,19 @@ interface AuthShellProps {
   backToEditor?: boolean
 }
 
-const backgroundColors = [
-  "#24724f",
-  "#174d38",
-  "#c78d26",
-  "#206747",
-]
-
 const formStyles = [
   "mt-6",
   "[&_input]:text-base",
   "[&_label]:text-sm",
   "[&_[data-state]]:rounded-lg",
-  "[&_[data-state]]:border-white/[0.085]",
-  "[&_[data-state]]:bg-[#22242a]",
-  "[&_[data-state=focused]]:border-[#7590ff]",
-  "[&_[data-state=focused]]:shadow-[0_0_0_2px_rgba(77,101,249,0.12)]",
+  "[&_[data-state]]:border-input-border",
+  "[&_[data-state]]:bg-field",
+  "[&_[data-state=focused]]:border-ring",
+  "[&_[data-state=focused]]:shadow-[0_0_0_2px_color-mix(in_srgb,var(--ring)_12%,transparent)]",
   "[&_[data-state=error]]:border-destructive",
 ].join(" ")
 
-function AuthBackground() {
+function AuthBackground({ colorBack, colors }: { colorBack: string; colors: string[] }) {
   return (
     <>
       <div
@@ -45,8 +39,8 @@ function AuthBackground() {
       >
         <ShaderBackground
           variant="grain-gradient"
-          colorBack="#0c0d10"
-          colors={backgroundColors}
+          colorBack={colorBack}
+          colors={colors}
           softness={0.7}
           intensity={0.65}
           noise={0.35}
@@ -62,14 +56,14 @@ function AuthBackground() {
   )
 }
 
-function AuthBrand() {
+function AuthBrand({ themed }: { themed: boolean }) {
   return (
     <Link
       to={webPaths.login}
       aria-label="ITES — entrar"
       className="mx-auto flex w-fit items-center gap-3 rounded-lg text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-[#24724f]">
+      <span className={`grid h-12 w-12 place-items-center rounded-full ${themed ? "bg-primary" : "bg-[#24724f]"}`}>
         <img
           src={symbol}
           alt=""
@@ -110,11 +104,29 @@ export function AuthShell({
   footer,
   backToEditor = false,
 }: AuthShellProps) {
+  const { theme, platformTheme } = useTheme()
+  const [systemDark, setSystemDark] = useState(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  )
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
+    const update = () => setSystemDark(mediaQuery.matches)
+    mediaQuery.addEventListener("change", update)
+    return () => mediaQuery.removeEventListener("change", update)
+  }, [])
+  const mode = theme === "system"
+    ? systemDark ? "dark" : "light"
+    : theme
+  const palette = platformTheme?.[mode]
+  const backgroundColors = palette
+    ? [palette.primary, palette.accent, palette.success, palette.secondary]
+    : ["#24724f", "#174d38", "#c78d26", "#206747"]
+
   return (
     <div
-      className="dark relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-[#0c0d10] px-4 py-8 text-foreground sm:px-6"
+      className={`${platformTheme ? "" : "dark "}relative isolate flex min-h-svh items-center justify-center overflow-hidden ${platformTheme ? "bg-background" : "bg-[#0c0d10]"} px-4 py-8 text-foreground sm:px-6`}
       style={{
-        colorScheme: "dark",
+        colorScheme: platformTheme ? mode : "dark",
         paddingTop: "max(2rem, env(safe-area-inset-top))",
         paddingBottom: "max(2rem, env(safe-area-inset-bottom))",
       }}
@@ -126,14 +138,17 @@ export function AuthShell({
         Ir para o conteúdo
       </a>
 
-      <AuthBackground />
+      <AuthBackground
+        colorBack={palette?.background ?? "#0c0d10"}
+        colors={backgroundColors}
+      />
 
       <Card
         id="auth-content"
         variant="outlined"
-        className="relative w-full max-w-[500px] gap-0 rounded-xl border-white/[0.065] bg-[#191b20] px-6 py-8 text-foreground shadow-[0_28px_80px_rgba(0,0,0,0.22)] sm:px-10 sm:py-9"
+        className={`relative w-full max-w-[500px] gap-0 rounded-xl px-6 py-8 text-foreground shadow-[0_28px_80px_rgba(0,0,0,0.22)] sm:px-10 sm:py-9 ${platformTheme ? "border-border bg-card text-card-foreground" : "border-white/[0.065] bg-[#191b20]"}`}
       >
-        <AuthBrand />
+        <AuthBrand themed={platformTheme !== null} />
 
         <h1 className="mt-7 text-center text-[1.875rem] font-semibold tracking-tight text-balance">
           {title}

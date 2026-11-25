@@ -236,7 +236,7 @@ export default function PublicationsPage() {
           })}</InfiniteScroll>
           </> : <div className="flex flex-col gap-3"><p className="text-sm text-muted-foreground">Você ainda não tem projetos para publicar.</p><Button variant="secondary" render={<Link to={webPaths.projects} onClick={() => setPickerOpen(false)} />}>Criar projeto</Button></div>}
           {selectedProjectId && currentPublishReview?.state === "PENDING" && <p className="text-sm text-muted-foreground">Revisão {currentPublishReview.projectRevision} aguardando aprovação de outra pessoa.</p>}
-          {selectedProjectId && currentPublishReview?.state === "APPROVED" && <p className="text-sm text-emerald-700">A revisão foi aprovada.</p>}
+          {selectedProjectId && currentPublishReview?.state === "APPROVED" && <p className="text-sm text-success">A revisão foi aprovada.</p>}
           {pickerError && <p role="alert" className="text-sm text-destructive">{pickerError}</p>}
           <div className="flex flex-wrap justify-end gap-2"><Button variant="ghost" disabled={publishBusy} onClick={() => { if (selectedProjectId) { setSelectedProjectId(null); setSelectedRevisionId(null); setReviewRequests([]) } else setPickerOpen(false) }}>{selectedProjectId ? "Voltar" : "Cancelar"}</Button>
             {currentPublishReview?.state === "PENDING" && currentPublishReview.canDecide ? <><Button variant="outline" disabled={publishBusy} onClick={() => void decidePublishReview(false)}>Rejeitar revisão</Button><Button disabled={publishBusy} onClick={() => void decidePublishReview(true)}>Aprovar revisão</Button></> : null}
