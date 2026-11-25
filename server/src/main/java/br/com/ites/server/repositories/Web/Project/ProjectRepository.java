@@ -24,6 +24,8 @@ public class ProjectRepository {
         String getPreviewPageJson();
         String getPreviewThemeJson();
         Boolean getPublicationActive();
+        int getPageCount();
+        String getSiteRole();
     }
 
     private static final String SUMMARY_SQL = """
@@ -47,7 +49,9 @@ public class ProjectRepository {
                        LIMIT 1
                    ), '{"pageName":"","blocks":[]}'::jsonb)::text AS "previewPageJson",
                    COALESCE(p.document -> 'theme', 'null'::jsonb)::text AS "previewThemeJson",
-                   pub.active AS "publicationActive"
+                   pub.active AS "publicationActive",
+                   COALESCE(jsonb_array_length(p.document -> 'pages'), 0) AS "pageCount",
+                   p.site_role AS "siteRole"
             FROM projects p LEFT JOIN publications pub ON pub.project_id = p.id
             WHERE p.organization_id = ?
             """;
@@ -71,7 +75,8 @@ public class ProjectRepository {
         List<Summary> items = jdbc.query(SUMMARY_SQL + filter + orderBy + " LIMIT ? OFFSET ?", (rs, row) -> new SummaryRow(
                 rs.getObject("id", UUID.class), rs.getString("name"), rs.getLong("revision"),
                 rs.getObject("createdAt", LocalDateTime.class), rs.getObject("updatedAt", LocalDateTime.class),
-                rs.getString("previewPageJson"), rs.getString("previewThemeJson"), (Boolean) rs.getObject("publicationActive")), parameters.toArray());
+                rs.getString("previewPageJson"), rs.getString("previewThemeJson"), (Boolean) rs.getObject("publicationActive"),
+                rs.getInt("pageCount"), rs.getString("siteRole")), parameters.toArray());
         Long total = jdbc.queryForObject("SELECT count(*) FROM projects p WHERE p.organization_id = ?" + filter,
                 Long.class, organizationId, query, query);
         return PageResponse.of(items, page, total == null ? 0 : total);
@@ -86,11 +91,12 @@ public class ProjectRepository {
     }
 
     public Optional<ProjectEntity> findByIdAndOrganization_Id(UUID id, UUID organizationId) {
-        List<ProjectEntity> rows = jdbc.query("SELECT id, owner_id, name, document::text, route_blueprint::text, revision, created_at, updated_at, theme_id FROM projects WHERE id = ? AND organization_id = ?",
+        List<ProjectEntity> rows = jdbc.query("SELECT id, owner_id, name, document::text, route_blueprint::text, revision, created_at, updated_at, theme_id, site_role FROM projects WHERE id = ? AND organization_id = ?",
                 (rs, row) -> new ProjectEntity(rs.getObject("id", UUID.class), rs.getObject("owner_id", UUID.class),
                         rs.getString("name"), read(rs.getString("document")), read(rs.getString("route_blueprint")),
                         rs.getLong("revision"), rs.getObject("created_at", LocalDateTime.class),
-                        rs.getObject("updated_at", LocalDateTime.class), rs.getObject("theme_id", UUID.class)), id, organizationId);
+                        rs.getObject("updated_at", LocalDateTime.class), rs.getObject("theme_id", UUID.class),
+                        rs.getString("site_role")), id, organizationId);
         return rows.stream().findFirst();
     }
 
@@ -116,7 +122,8 @@ public class ProjectRepository {
 
     private record SummaryRow(UUID id, String name, long revision, LocalDateTime createdAt,
                               LocalDateTime updatedAt, String previewPageJson,
-                              String previewThemeJson, Boolean publicationActive) implements Summary {
+                              String previewThemeJson, Boolean publicationActive, int pageCount,
+                              String siteRole) implements Summary {
         @Override public UUID getId() { return id; }
         @Override public String getName() { return name; }
         @Override public long getRevision() { return revision; }
@@ -125,5 +132,7 @@ public class ProjectRepository {
         @Override public String getPreviewPageJson() { return previewPageJson; }
         @Override public String getPreviewThemeJson() { return previewThemeJson; }
         @Override public Boolean getPublicationActive() { return publicationActive; }
+        @Override public int getPageCount() { return pageCount; }
+        @Override public String getSiteRole() { return siteRole; }
     }
 }

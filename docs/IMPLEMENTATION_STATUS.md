@@ -1,6 +1,6 @@
 # Estado de implementação da plataforma ITES
 
-Atualizado em 19/11/2026. Este documento registra a migração da página inicial para o projeto raiz do editor principal.
+Atualizado em 25/11/2026. Este documento registra a migração da página inicial para o projeto raiz e a revisão responsiva da interface administrativa.
 
 ## Arquitetura atual
 
@@ -47,6 +47,15 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 - No Compose local, login administrativo, descoberta do projeto, listagem, gravação de rascunho, isolamento público, publicação direta, nova edição e republicação responderam HTTP 200. O título original foi restaurado. O banco confirmou exatamente um projeto raiz.
 - `ItesFlowTests.rootProjectSeparatesDraftAndPublicationAndRequiresAdministrator` passou em PostgreSQL 16 com Testcontainers; a classe executou seis testes sem falhas. O teste verifica provisionamento idempotente, publicação direta, isolamento do rascunho, negação ao usuário comum e bloqueio de exclusão do projeto raiz.
 - Frontend: 50 testes passaram; `npm run typecheck` e `npm run lint -- --max-warnings=0` concluíram sem erros. O build das imagens `server` e `web` passou, e os três serviços do Compose ficaram saudáveis.
+
+## Revisão responsiva da interface em 25/11/2026
+
+- A listagem de projetos agora explica que os resultados pertencem à organização ativa, mostra a quantidade de páginas e destaca o projeto raiz. O selo no editor identifica o projeto (`Projeto raiz · rota /`) sem confundi-lo com o nome da página selecionada.
+- A navegação administrativa usa o shell compartilhado e distingue a revisão editorial da gestão de demandas. Em telas estreitas, o breadcrumb redundante é ocultado e os controles do editor ocupam linhas responsivas; o seletor da organização permanece acessível.
+- As três páginas prontas de portfólio foram removidas do catálogo. Blocos específicos de portfólio não são oferecidos para novas inserções, enquanto os renderizadores permanecem para manter compatibilidade com documentos já persistidos.
+- Playwright percorreu o portal, projetos, catálogo, editor, gestão de demandas, revisões, indicadores e papéis. Foram capturadas 13 imagens em `docs/evidence/interface-review/`; os viewports de 1920×1080 e 390×844 não tiveram overflow horizontal. As APIs da fila de demandas e de revisões responderam HTTP 200, sem erros JavaScript.
+- Lint, verificação de tipos e 50 testes do frontend passaram após as alterações. A imagem Docker web foi reconstruída com sucesso; os avisos de bundle acima de 500 kB permanecem.
+- A análise visual também encontrou conteúdo demonstrativo na landing page (microtexto em inglês e fotografia genérica) e uma página `About` no projeto raiz. A publicação não foi alterada sem texto e mídia institucionais aprovados; o item está registrado como FIX-005 no backlog local.
 - Chromium headless carregou `/` no Compose e encontrou o título publicado. A validação de navegador registrada anteriormente para edição se refere ao editor institucional anterior; a interação visual completa no novo editor ainda requer execução de navegador.
 
 ## Limitações e riscos

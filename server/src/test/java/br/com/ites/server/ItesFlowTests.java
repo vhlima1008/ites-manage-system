@@ -60,6 +60,11 @@ class ItesFlowTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("status","Aceita para atendimento","justification","Aprovada"))))
                 .andExpect(status().isForbidden());
+        String reviewQueue = mvc.perform(get("/ites/demands/review").header("Authorization", admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(reviewQueue.contains(demand.get("code").asText()));
+        mvc.perform(get("/ites/demands/review").param("status", "Pendente").header("Authorization", admin))
+                .andExpect(status().isOk());
         mvc.perform(post("/ites/demands/" + demand.get("id").asText() + "/decision").header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("status","Aceita para atendimento","justification","A equipe prestará atendimento"))))
@@ -94,6 +99,12 @@ class ItesFlowTests {
         JsonNode project = json.readTree(mvc.perform(get("/projects/" + projectId).header("Authorization", admin)
                 .header("X-Organization-Id", organizationId)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
+        assertEquals("ROOT", project.get("siteRole").asText());
+        JsonNode projectList = json.readTree(mvc.perform(get("/projects").param("page", "0").param("size", "10")
+                .header("Authorization", admin).header("X-Organization-Id", organizationId))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("ROOT", projectList.at("/items/0/siteRole").asText());
+        assertEquals(1, projectList.at("/items/0/pageCount").asInt());
         String original = project.at("/document/pages/0/blocks/0/props/title").asText();
         var document = (tools.jackson.databind.node.ObjectNode) project.get("document").deepCopy();
         ((tools.jackson.databind.node.ObjectNode) document.at("/pages/0/blocks/0/props")).put("title", original + " teste");

@@ -27,3 +27,5 @@ A organização do repositório mantém as pastas `docs` (documentação) e `dat
 - [Integração contínua](ci.md)
 - [Comparação de autorização e provisão de administrador](security/comparison-cplug-scraper.md)
 - [Consulta de respostas, indicadores e exportações](security/analytics-and-responses.md)
+- [Revisão de interface e evidências Playwright](interface/ui-review.md)
+- [Capturas desktop e mobile](evidence/interface-review/README.md)

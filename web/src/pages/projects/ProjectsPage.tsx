@@ -211,7 +211,7 @@ export default function ProjectsPage() {
           showPlatformThemeToggle
           className="px-3!"
         >
-          <PlatformBreadcrumb current="Meus projetos" />
+          <PlatformBreadcrumb current="Projetos e páginas" />
         </AppHeader>
       }
       mobileOpen={mobileNavigation}
@@ -231,8 +231,8 @@ export default function ProjectsPage() {
         className="mx-auto w-full max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10"
       >
         <WorkAreaPageHeader
-          title="Meus projetos"
-          description="Continue de onde parou ou comece uma nova ideia."
+          title="Projetos e páginas"
+          description="Veja os projetos da organização ativa e abra um projeto para editar suas páginas."
           action={(
             <Button className="w-full sm:w-auto" onClick={openCreate}>
               <Plus data-icon="inline-start" aria-hidden="true" /> Novo projeto

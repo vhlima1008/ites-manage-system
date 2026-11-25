@@ -89,6 +89,23 @@ import {
   type RefObject,
 } from "react"
 
+// Os renderizadores continuam disponíveis para documentos já salvos; o catálogo não oferece novos blocos de portfólio.
+const isPortfolioDefinition = (definition: Definition) =>
+  definition.category === "portfolio" ||
+  definition.category.startsWith("portfolio-") ||
+  definition.name.startsWith("Portfólio —")
+
+const catalogDefinitions = registry.filter((definition) => !isPortfolioDefinition(definition))
+const catalogBlocksByGroup = new Map(
+  [...blocksByGroup].map(([group, definitions]) => [
+    group,
+    definitions.filter((definition) => !isPortfolioDefinition(definition)),
+  ]),
+)
+const catalogCategories = categories.filter(
+  (category) => (catalogBlocksByGroup.get(category.id)?.length ?? 0) > 0,
+)
+
 type PageTreeEntry = {
   id: string
   name: string
@@ -411,7 +428,7 @@ export function Catalog({
       setTemplateActionId(null)
     }
   }
-  const filtered = registry.filter((d) =>
+  const filtered = catalogDefinitions.filter((d) =>
     `${d.name} ${d.description}`.toLowerCase().includes(search.toLowerCase())
   )
   return (
@@ -624,7 +641,7 @@ export function Catalog({
                           setCategory(String(values[0] ?? "") || null)
                         }
                       >
-                        {categories.map((c) => (
+                        {catalogCategories.map((c) => (
                           <AccordionItem
                             key={c.id}
                             value={c.id}
@@ -636,7 +653,7 @@ export function Catalog({
                             >
                               <span>{c.name}</span>
                               <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                                {blocksByGroup.get(c.id)?.length ?? 0}
+                                {catalogBlocksByGroup.get(c.id)?.length ?? 0}
                               </span>
                             </AccordionTrigger>
                             <AccordionContent>
@@ -649,7 +666,7 @@ export function Catalog({
                                     : "flex flex-col gap-2"
                                 }
                               >
-                                {(blocksByGroup.get(c.id) ?? []).map(
+                                {(catalogBlocksByGroup.get(c.id) ?? []).map(
                                   (d) => (
                                     <Thumbnail
                                       key={d.id}

@@ -75,7 +75,7 @@ public class DemandService {
                        u.first_name,u.last_name,u.email,o.name AS organization_name
                 FROM demands d JOIN users u ON u.id=d.requester_id
                 LEFT JOIN organizations o ON o.id=d.organization_id
-                WHERE (? IS NULL OR d.status=?) ORDER BY d.created_at DESC LIMIT 100
+                WHERE (CAST(? AS text) IS NULL OR d.status=?) ORDER BY d.created_at DESC LIMIT 100
                 """, status, status);
     }
 

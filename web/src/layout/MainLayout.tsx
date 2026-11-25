@@ -90,6 +90,7 @@ export function AppHeader({
   back = false,
   className = "",
   showPlatformThemeToggle = false,
+  compactOnMobile = false,
 }: {
   children: ReactNode
   onToggleSidebar: () => void
@@ -97,6 +98,7 @@ export function AppHeader({
   back?: boolean
   className?: string
   showPlatformThemeToggle?: boolean
+  compactOnMobile?: boolean
 }) {
   const isMobile = useIsMobile()
   const { organizations, selectedOrganization, notice, selectOrganization,
@@ -104,7 +106,7 @@ export function AppHeader({
   const unavailableFeatures = features.filter((feature) => !feature.enabled).length
   return (
     <header
-      className={`builder-ui flex h-16 shrink-0 items-center gap-1 border-b border-border px-2 max-sm:gap-0.5 max-sm:px-1.5 ${className}`}
+      className={`builder-ui flex h-16 shrink-0 items-center gap-1 border-b border-border px-2 max-sm:gap-0.5 max-sm:px-1.5 ${compactOnMobile ? "max-sm:h-auto max-sm:min-h-16 max-sm:flex-wrap max-sm:py-2 max-sm:overflow-x-hidden" : ""} ${className}`}
     >
       <Button
         variant="ghost"
@@ -127,7 +129,7 @@ export function AppHeader({
         )}
       </Button>
       {children}
-      <div className="ml-auto flex min-w-0 items-center gap-2">
+      <div className={`ml-auto flex min-w-0 items-center gap-2 ${compactOnMobile ? "max-sm:order-last max-sm:ml-0 max-sm:w-full max-sm:justify-end" : ""}`}>
         <label htmlFor="active-organization" className="sr-only">Organização ativa</label>
         <select
           id="active-organization"
@@ -142,6 +144,7 @@ export function AppHeader({
           ))}
         </select>
         {notice ? <span id="organization-selection-notice" role="status" title={notice} className="max-w-28 truncate text-xs text-amber-700 dark:text-amber-300">Organização atualizada</span> : null}
+        <div className={compactOnMobile ? "max-sm:hidden" : ""}>
         <Popover>
           <PopoverTrigger>
             <Button type="button" variant="ghost" size="sm" aria-label="Disponibilidade dos recursos da organização">
@@ -186,6 +189,7 @@ export function AppHeader({
             ) : null}
           </PopoverContent>
         </Popover>
+        </div>
       </div>
       {showPlatformThemeToggle ? (
         <div className="shrink-0">

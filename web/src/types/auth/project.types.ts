@@ -15,6 +15,8 @@ export type ProjectSummary = {
     updatedAt: string
     preview: ProjectPreview
     publicationActive?: boolean | null
+    pageCount: number
+    siteRole: "ROOT" | null
 }
 
 export type ProjectRoute = { pageId: string; slug: string; path: string; parentPageId?: string }

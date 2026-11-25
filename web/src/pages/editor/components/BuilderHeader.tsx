@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group"
 import {
@@ -48,6 +49,7 @@ import { PublicationControl } from "./PublicationControl"
 import { DraftHistoryControl } from "./DraftHistoryControl"
 interface Props {
   document: BuilderDocument
+  siteRole?: "ROOT" | null
   page: Page
   dispatch: Dispatch<Action>
   preview: boolean
@@ -74,6 +76,7 @@ interface Props {
 }
 export function BuilderHeader({
   document,
+  siteRole,
   page,
   dispatch,
   preview,
@@ -125,6 +128,7 @@ export function BuilderHeader({
       <AppHeader
         sidebarCollapsed={sidebarCollapsed}
         back={preview}
+        compactOnMobile
         onToggleSidebar={() => (preview ? setPreview(false) : toggleSidebar())}
       >
         <div className="builder-toolbar-actions flex h-9 min-w-fit shrink items-center gap-1 rounded-md bg-background px-2 text-sm">
@@ -187,6 +191,16 @@ export function BuilderHeader({
               ))}
             </SelectContent>
           </Select>
+          {siteRole === "ROOT" ? (
+            <Badge
+              variant="outline"
+              className="inline-flex max-w-[4.75rem] shrink-0 truncate border-primary/30 bg-primary/10 px-1 py-0.5 text-[9px] font-medium text-primary sm:max-w-none sm:px-2 sm:text-[10px]"
+              title="Este é o projeto raiz; sua página inicial institucional é publicada na rota /"
+            >
+              <span className="sm:hidden">Raiz · /</span>
+              <span className="hidden sm:inline">Projeto raiz · rota /</span>
+            </Badge>
+          ) : null}
         <AnimatedBadge
           size="sm"
           className="rounded-2xl"
@@ -196,7 +210,7 @@ export function BuilderHeader({
           {saveStatus === "error" ? "Erro ao salvar" : saveStatus === "saving" ? "Salvando…" : saveStatus === "draft" ? "Rascunho" : ""}
         </AnimatedBadge>
         </div>
-        <div className="min-w-3 flex-1" />
+        <div className="min-w-3 flex-1 max-sm:hidden" />
         <div className="builder-toolbar-actions flex shrink-0 items-center gap-1 rounded-lg p-1 max-sm:gap-0 max-sm:bg-transparent max-sm:p-0">
           <div className="hidden xl:block">
             <ViewportControls viewport={viewport} setViewport={setViewport} />

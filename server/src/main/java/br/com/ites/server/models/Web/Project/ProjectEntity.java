@@ -9,6 +9,7 @@ public class ProjectEntity {
     private UUID id;
     private UUID ownerId;
     private UUID themeId;
+    private String siteRole;
     private String name;
     private JsonNode document;
     private JsonNode routeBlueprint;
@@ -25,7 +26,8 @@ public class ProjectEntity {
     }
 
     public ProjectEntity(UUID id, UUID ownerId, String name, JsonNode document, JsonNode routeBlueprint,
-                         long revision, LocalDateTime createdAt, LocalDateTime updatedAt, UUID themeId) {
+                         long revision, LocalDateTime createdAt, LocalDateTime updatedAt, UUID themeId,
+                         String siteRole) {
         this.id = id;
         this.ownerId = ownerId;
         this.name = name;
@@ -35,9 +37,11 @@ public class ProjectEntity {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.themeId = themeId;
+        this.siteRole = siteRole;
     }
 
     public UUID getThemeId() { return themeId; }
+    public String getSiteRole() { return siteRole; }
 
     public UUID getId() {
         return id;

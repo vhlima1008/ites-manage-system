@@ -37,7 +37,7 @@ export function ProjectToolbar({
           type="search"
           aria-label="Pesquisar projetos pelo nome"
           autoComplete="off"
-          placeholder="Pesquisar projetos…"
+          placeholder="Pesquisar projetos pelo nome…"
           className="border-border bg-muted/50 pr-10 pl-9"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}

@@ -12,6 +12,7 @@ import {
   type BuilderDocument,
 } from "./document"
 import { useOrganization } from "@/context/organization/organization.context"
+import type { Project } from "@/types/auth/project.types"
 interface History {
   document: BuilderDocument
   past: BuilderDocument[]
@@ -84,7 +85,7 @@ export function useBuilder() {
   const [history, send] = useReducer(historyReducer, localDraftKey, restore)
   const [saveError, setSaveError] = useState("")
   const [saving, setSaving] = useState(false)
-  const [project, setProject] = useState<{ id: string; revision: number } | null>(null)
+  const [project, setProject] = useState<Pick<Project, "id" | "revision" | "siteRole"> | null>(null)
   const [loadedId, setLoadedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(!!routeId)
   const [conflict, setConflict] = useState(false)
@@ -123,7 +124,7 @@ export function useBuilder() {
       if (savedDocument !== currentDocument) {
         const saved = await updateProject(accessToken, currentProject.id, revision, currentDocument)
         revision = saved.revision
-        setProject({ id: saved.id, revision: saved.revision })
+        setProject({ id: saved.id, revision: saved.revision, siteRole: saved.siteRole })
         setSavedDocument(currentDocument)
       }
       const result = await adoptProjectTemplateRegions(accessToken, currentProject.id,
@@ -138,7 +139,7 @@ export function useBuilder() {
         regionOrigins: adopted.regionOrigins,
       }
       send({ type: "external", document: merged })
-      setProject({ id: result.id, revision: result.revision })
+      setProject({ id: result.id, revision: result.revision, siteRole: result.siteRole })
       setSavedDocument(adopted)
     } catch (error) {
       if (error instanceof ProjectError && error.status === 409) setConflict(true)
@@ -165,7 +166,7 @@ export function useBuilder() {
       const restored = draft ? parseDocument(draft) : null
       send({ type: "external", document: restored ?? parsed })
       setSavedDocument(parsed)
-      setProject({ id: result.id, revision: result.revision })
+      setProject({ id: result.id, revision: result.revision, siteRole: result.siteRole })
       setLoadedId(routeId)
       setSaveError("")
       setLoading(false)
@@ -186,7 +187,7 @@ export function useBuilder() {
       localStorage.removeItem(key)
     } catch { /* Browser storage may be unavailable; the open editor still holds the draft. */ }
     send({ type: "external", document: parsed })
-    setProject({ id: result.id, revision: result.revision })
+    setProject({ id: result.id, revision: result.revision, siteRole: result.siteRole })
     setSavedDocument(parsed)
     setConflict(false)
     setSaveError("")
@@ -224,7 +225,7 @@ export function useBuilder() {
       const documentToSave = documentRef.current
       try {
         const result = await updateProject(accessToken, project.id, project.revision, documentToSave)
-        setProject({ id: result.id, revision: result.revision })
+        setProject({ id: result.id, revision: result.revision, siteRole: result.siteRole })
         setSavedDocument(documentToSave)
         setSaveError("")
         if (documentRef.current === documentToSave) localStorage.removeItem(key)

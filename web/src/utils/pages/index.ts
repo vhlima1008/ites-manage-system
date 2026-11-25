@@ -16,17 +16,14 @@ import { ContactChannelsPage } from "./contact-channels"
 import { AcceptInvitePage } from "./accept-invite"
 import { CareersPage } from "./careers"
 import { HelpCenterPage } from "./help-center"
-import { PortfolioPage } from "./portfolio"
 import { DownloadsPage } from "./downloads"
 import { ProductPage } from "./product"
 import { CustomerStoriesPage } from "./customer-stories"
 import { DeveloperResourcesPage } from "./developer-resources"
 import { ProjectManagementPage } from "./project-management"
 import { CustomerReviewsPage } from "./customer-reviews"
-import { ProfilePortfolioPage } from "./profile-portfolio"
 import { EditorialBlogPage } from "./editorial-blog"
 import { EditorialBlogArticlePage } from "./editorial-blog-article"
-import { PortfolioStudioPage } from "./portfolio-studio"
 
 export const templates = [
   LandingPage,
@@ -46,15 +43,12 @@ export const templates = [
   AcceptInvitePage,
   CareersPage,
   HelpCenterPage,
-  PortfolioPage,
   DownloadsPage,
   ProductPage,
   CustomerStoriesPage,
   DeveloperResourcesPage,
   ProjectManagementPage,
   CustomerReviewsPage,
-  ProfilePortfolioPage,
   EditorialBlogPage,
   EditorialBlogArticlePage,
-  PortfolioStudioPage,
 ]

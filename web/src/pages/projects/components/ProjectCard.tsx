@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/motion/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { BlocksPreview } from "@/components/previews/BlocksPreview"
 import {
   defaultProjectTheme,
@@ -82,12 +83,14 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
                 <DropdownMenuItem onClick={() => onRename(project)}>
                   <Pencil aria-hidden="true" /> Renomear
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => onDelete(project)}
-                >
-                  <Trash2 aria-hidden="true" /> Excluir
-                </DropdownMenuItem>
+                {project.siteRole !== "ROOT" ? (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => onDelete(project)}
+                  >
+                    <Trash2 aria-hidden="true" /> Excluir
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -97,6 +100,16 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
         <CardTitle as="h2" className="min-w-0 text-pretty break-words">
           {project.name}
         </CardTitle>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted-foreground">
+            {project.pageCount} {project.pageCount === 1 ? "página" : "páginas"}
+          </span>
+          {project.siteRole === "ROOT" ? (
+            <Badge variant="outline" className="border-primary/30 bg-primary/10 font-medium text-primary">
+              Página inicial · rota /
+            </Badge>
+          ) : null}
+        </div>
         <CardDescription>
           Atualizado em{" "}
           <time dateTime={project.updatedAt}>
@@ -107,10 +120,11 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
       <CardFooter className="px-4">
         <Link
           to={`/editor/${project.id}`}
-          aria-label={`Abrir ${project.name} no editor`}
+          aria-label={`${project.siteRole === "ROOT" ? "Editar página inicial" : "Gerenciar páginas"} do projeto ${project.name}`}
           className="relative z-10 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Abrir no editor <ArrowUpRight className="size-4" aria-hidden="true" />
+          {project.siteRole === "ROOT" ? "Editar página inicial" : "Gerenciar páginas"}
+          <ArrowUpRight className="size-4" aria-hidden="true" />
         </Link>
       </CardFooter>
     </Card>

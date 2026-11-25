@@ -69,11 +69,11 @@ export default function PublicationReviewInboxPage() {
         localStorage.setItem("builder-sidebar-collapsed", String(!value))
         return !value
       })
-    }} sidebarCollapsed={sidebarCollapsed} showPlatformThemeToggle className="px-3!"><PlatformBreadcrumb current="Revisões" /></AppHeader>}
+    }} sidebarCollapsed={sidebarCollapsed} showPlatformThemeToggle className="px-3!"><PlatformBreadcrumb current="Revisões de publicação" /></AppHeader>}
     mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen} sidebarLabel="Navegação principal" contentClassName="overflow-y-auto"
   >
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 py-8 sm:px-8 lg:px-10">
-      <WorkAreaPageHeader title="Revisões" description="Solicitações pendentes nos projetos em que você pode aprovar." />
+      <WorkAreaPageHeader title="Revisões de publicação" description="Analise prévias e aprove ou rejeite alterações solicitadas para publicação." />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {requests.length === 0 && !error && <p className="rounded-lg border bg-card p-5 text-sm text-muted-foreground">Nenhuma solicitação pendente para sua autoridade nesta organização.</p>}
       <ol className="flex flex-col gap-4">

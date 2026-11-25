@@ -14,7 +14,9 @@ public record ProjectSummaryDTO(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         ProjectPreviewDTO preview,
-        Boolean publicationActive) {
+        Boolean publicationActive,
+        int pageCount,
+        String siteRole) {
 
     public static ProjectSummaryDTO from(ProjectRepository.Summary project, ObjectMapper json) {
         return new ProjectSummaryDTO(
@@ -25,6 +27,8 @@ public record ProjectSummaryDTO(
                 project.getUpdatedAt(),
                 ProjectPreviewDTO.from(
                         project.getPreviewPageJson(), project.getPreviewThemeJson(), json),
-                project.getPublicationActive());
+                project.getPublicationActive(),
+                project.getPageCount(),
+                project.getSiteRole());
     }
 }

@@ -86,7 +86,7 @@ export function ProjectResults({
             <h2>Seu espaço de criação começa aqui</h2>
           </EmptyTitle>
           <EmptyDescription>
-            Crie um projeto para começar a organizar as páginas institucionais da ITES.
+            Esta organização ainda não tem projetos. Selecione outra organização ou crie um projeto para começar.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>

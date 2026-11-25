@@ -15,7 +15,8 @@ public record ProjectResponseDTO(
         LocalDateTime updatedAt,
         JsonNode document,
         UUID themeId,
-        JsonNode routeBlueprint) {
+        JsonNode routeBlueprint,
+        String siteRole) {
 
     public static ProjectResponseDTO from(ProjectEntity project) {
         return new ProjectResponseDTO(
@@ -26,6 +27,7 @@ public record ProjectResponseDTO(
                 project.getUpdatedAt(),
                 project.getDocument(),
                 project.getThemeId(),
-                project.getRouteBlueprint());
+                project.getRouteBlueprint(),
+                project.getSiteRole());
     }
 }

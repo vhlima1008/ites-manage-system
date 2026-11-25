@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
+  BarChart3,
+  ClipboardList,
   ChevronDown,
   FileText,
   LogIn,
@@ -11,6 +13,7 @@ import {
   Palette,
   Settings2,
   UsersRound,
+  UserCog,
   ScrollText,
   X,
 } from "lucide-react"
@@ -39,18 +42,32 @@ interface AppSidebarProps {
   section?: "navigation" | "editor"
 }
 
-const items = [
+const navigationGroups = [
   {
-    id: "projects",
-    label: "Meus projetos",
-    to: webPaths.projects,
-    icon: PanelsTopLeft,
+    label: "Site institucional",
+    items: [
+      { id: "projects", label: "Projetos e páginas", to: webPaths.projects, icon: PanelsTopLeft },
+      { id: "themes", label: "Identidade visual", to: webPaths.themes, icon: Palette },
+      { id: "publications", label: "Publicações", to: webPaths.publications, icon: Globe2 },
+      { id: "reviews", label: "Revisões de publicação", to: webPaths.publicationReviewInbox, icon: ClipboardCheck },
+    ],
   },
-  { id: "themes", label: "Meus temas", to: webPaths.themes, icon: Palette },
-  { id: "publications", label: "Minhas publicações", to: webPaths.publications, icon: Globe2 },
-  { id: "reviews", label: "Revisões", to: webPaths.publicationReviewInbox, icon: ClipboardCheck },
-  { id: "organization", label: "Membros e permissões", to: webPaths.organizationMembers, icon: UsersRound },
-  { id: "audit", label: "Trilha de auditoria", to: webPaths.organizationAudit, icon: ScrollText },
+  {
+    label: "Operação ITES",
+    items: [
+      { id: "demands", label: "Minhas demandas", to: "/demandas", icon: ClipboardList },
+      { id: "demand-management", label: "Gestão de demandas", to: "/administracao/demandas", icon: ClipboardCheck, permission: "demands.read" },
+      { id: "analytics", label: "Indicadores e respostas", to: "/administracao/indicadores", icon: BarChart3, permission: "analytics.view" },
+      { id: "users", label: "Usuários e papéis", to: "/administracao/permissoes", icon: UserCog, permission: "users.manage" },
+    ],
+  },
+  {
+    label: "Organização",
+    items: [
+      { id: "organization", label: "Membros e permissões", to: webPaths.organizationMembers, icon: UsersRound },
+      { id: "audit", label: "Trilha de auditoria", to: webPaths.organizationAudit, icon: ScrollText },
+    ],
+  },
 ] as const
 
 export function AppSidebar({
@@ -61,10 +78,26 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { user, ready, logout } = useAuth()
+  const { user, ready, logout, accessToken } = useAuth()
+  const [permissionState, setPermissionState] = useState<{
+    session: string | null
+    permissions: string[]
+  }>({ session: null, permissions: [] })
   const [accountError, setAccountError] = useState("")
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
+  const permissions = permissionState.session === accessToken
+    ? permissionState.permissions
+    : []
+  useEffect(() => {
+    if (!accessToken) return
+    let active = true
+    fetch("/api/ites/me/permissions", { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then((response) => response.ok ? response.json() as Promise<string[]> : Promise.reject())
+      .then((items) => { if (active) setPermissionState({ session: accessToken, permissions: items }) })
+      .catch(() => { if (active) setPermissionState({ session: accessToken, permissions: [] }) })
+    return () => { active = false }
+  }, [accessToken])
   const active =
     location.pathname === webPaths.projects
       ? "projects"
@@ -82,7 +115,21 @@ export function AppSidebar({
           ? new URLSearchParams(location.search).get("catalog") === "pages"
             ? "templates"
             : "blocks"
+          : location.pathname === "/demandas"
+            ? "demands"
+            : location.pathname === "/administracao/demandas"
+              ? "demand-management"
+              : location.pathname === "/administracao/indicadores"
+                ? "analytics"
+                : location.pathname === "/administracao/permissoes"
+                  ? "users"
           : null
+  const visibleGroups = navigationGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      !("permission" in item) || permissions.includes(item.permission),
+    ),
+  })).filter((group) => group.items.length > 0)
   return (
     <aside
       aria-label="Navegação principal"
@@ -117,28 +164,31 @@ export function AppSidebar({
       {section === "navigation" ? (
         <nav
           className="flex min-h-0 flex-1 flex-col gap-1 p-3"
-          aria-label="Seções do editor"
+          aria-label="Seções da plataforma"
         >
-          {items.map(({ id, label, to, icon: Icon }) => (
-            <Link
-              key={label}
-              to={to}
-              title={collapsed ? label : undefined}
-              aria-label={collapsed ? label : undefined}
-              aria-current={active === id ? "page" : undefined}
-              onClick={onClose}
-              className={cn(
-                "relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                collapsed && "justify-center px-0",
-                active === id &&
-                  "bg-sidebar-accent font-medium text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
-              )}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span className={collapsed ? "sr-only" : "truncate"}>
-                {label}
-              </span>
-            </Link>
+          {visibleGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1">
+              {!collapsed ? <p className="px-3 pt-4 pb-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase first:pt-1">{group.label}</p> : null}
+              {group.items.map(({ id, label, to, icon: Icon }) => (
+                <Link
+                  key={id}
+                  to={to}
+                  title={collapsed ? label : undefined}
+                  aria-label={collapsed ? label : undefined}
+                  aria-current={active === id ? "page" : undefined}
+                  onClick={onClose}
+                  className={cn(
+                    "relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    collapsed && "justify-center px-0",
+                    active === id &&
+                      "bg-sidebar-accent font-medium text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                  )}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
       ) : (

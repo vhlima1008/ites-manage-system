@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { useAuth } from "@/context/auth/auth.context"
+import { ItesWorkAreaLayout } from "./components/ItesWorkAreaLayout"
 import "./ites.css"
 
 type DemandRow = { id: string; code: string; service: string; description: string; urgency: string; status: string; created_at: string; first_name: string; last_name: string; organization_name: string | null }
@@ -44,7 +44,9 @@ export default function DemandAnalyticsPage() {
     if (to) query.set("to", to)
     if (search.trim()) query.set("search", search.trim())
     const response = await fetch(`/api/ites/analytics/demands?${query}`, { headers })
-    if (!response.ok) throw new Error("Você não tem permissão para consultar estes indicadores.")
+    if (!response.ok) throw new Error(response.status === 403
+      ? "Sua conta não tem permissão para consultar estes indicadores."
+      : "Não foi possível consultar os indicadores. Tente novamente em alguns instantes.")
     setData(await response.json() as Analytics)
   }, [headers, status, urgency, from, to, search])
 
@@ -74,7 +76,7 @@ export default function DemandAnalyticsPage() {
     if (to) query.set("to", to)
     if (search.trim()) query.set("search", search.trim())
     const response = await fetch(`/api/ites/reports/demands.csv?${query}`, { headers })
-    if (!response.ok) { setMessage("Você não tem permissão para exportar este relatório."); return }
+    if (!response.ok) { setMessage(response.status === 403 ? "Sua conta não tem permissão para exportar este relatório." : "Não foi possível exportar este relatório."); return }
     const url = URL.createObjectURL(await response.blob())
     const link = Object.assign(document.createElement("a"), { href: url, download: "relatorio-demandas.csv" })
     link.click(); URL.revokeObjectURL(url)
@@ -82,7 +84,7 @@ export default function DemandAnalyticsPage() {
 
   async function openReport(id: string) {
     const response = await fetch(`/api/ites/reports/demands/${id}`, { headers })
-    if (!response.ok) { setMessage("Você não tem permissão para gerar este relatório."); return }
+    if (!response.ok) { setMessage(response.status === 403 ? "Sua conta não tem permissão para gerar este relatório." : "Não foi possível gerar este relatório."); return }
     setReport(await response.json() as Report)
   }
 
@@ -124,9 +126,8 @@ export default function DemandAnalyticsPage() {
     return <article className="ites-card" key={block.id}><h2>{block.title}</h2><ResponsiveContainer width="100%" height={260}>{block.visualization === "donut" ? <PieChart><Pie data={rows} dataKey="value" nameKey="label" innerRadius={48} outerRadius={88} label>{rows.map((entry,index) => <Cell key={entry.label} fill={COLORS[index % COLORS.length]} />)}</Pie><Tooltip /></PieChart> : block.visualization === "line" ? <LineChart data={rows}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="label" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Line dataKey="value" stroke="var(--chart-1)" strokeWidth={3} /></LineChart> : <BarChart data={rows} layout={block.dataSource === "byService" ? "vertical" : "horizontal"}><CartesianGrid strokeDasharray="3 3" /><XAxis type={block.dataSource === "byService" ? "number" : "category"} dataKey={block.dataSource === "byService" ? undefined : "label"} allowDecimals={false} tick={{ fontSize: 10 }} /><YAxis type={block.dataSource === "byService" ? "category" : "number"} dataKey={block.dataSource === "byService" ? "label" : undefined} width={110} allowDecimals={false} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="value" fill="var(--chart-1)" /></BarChart>}</ResponsiveContainer></article>
   }
 
-  return <main className="ites-page">
-    <header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><nav><Link to="/administracao/demandas">Demandas</Link><Link to="/publications">Respostas de formulários</Link><Link to="/projects">Páginas institucionais</Link></nav></header>
-    <div className="ites-toolbar"><div><p className="ites-eyebrow">Acompanhamento institucional</p><h1>{dashboard.title}</h1></div><div className="ites-toolbar">{permissions.includes("dashboards.manage") && <button onClick={() => setEditingDashboard(value => !value)}>{editingDashboard ? "Fechar configuração" : "Configurar painel"}</button>}{permissions.includes("reports.export") && permissions.includes("demands.read") && <button onClick={() => void exportCsv()}>Exportar CSV</button>}{permissions.includes("reports.generate") && <button onClick={() => window.print()}>Imprimir / salvar em PDF</button>}</div></div>
+  return <ItesWorkAreaLayout title="Indicadores e respostas" description="Analise demandas e consulte dados agregados com os filtros da organização ativa.">
+    <div className="ites-toolbar"><div><p className="ites-eyebrow">Acompanhamento institucional</p><h2>{dashboard.title}</h2></div><div className="ites-toolbar">{permissions.includes("dashboards.manage") && <button onClick={() => setEditingDashboard(value => !value)}>{editingDashboard ? "Fechar configuração" : "Configurar painel"}</button>}{permissions.includes("reports.export") && permissions.includes("demands.read") && <button onClick={() => void exportCsv()}>Exportar CSV</button>}{permissions.includes("reports.generate") && <button onClick={() => window.print()}>Imprimir / salvar em PDF</button>}</div></div>
     <p>Indicadores calculados a partir das demandas registradas. As respostas de formulários de projetos permanecem disponíveis em suas páginas de publicação, respeitando o acesso da organização.</p>
     <section className="ites-card ites-form" aria-label="Filtros do relatório">
       <label>Buscar<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Código, descrição, solicitante ou organização" /></label>
@@ -144,5 +145,5 @@ export default function DemandAnalyticsPage() {
       {permissions.includes("organizations.manage") && <section className="ites-card"><h2>Organizações e setores</h2><div className="ites-table-wrap"><table className="ites-table"><thead><tr><th>Organização</th><th>Setor econômico</th><th>Integrantes</th><th>Demandas</th></tr></thead><tbody>{organizations.map(organization => <tr key={organization.id}><td>{organization.name}</td><td>{organization.economic_sector || "Não informado"}</td><td>{organization.member_count}</td><td>{organization.demand_count}</td></tr>)}</tbody></table></div></section>}
     </>}
     {report && <div className="ites-report" role="dialog" aria-modal="true" aria-label="Relatório individual da demanda"><div className="ites-toolbar"><h2>Relatório de demanda</h2><div><button onClick={() => window.print()}>Imprimir / PDF</button><button onClick={() => setReport(null)}>Fechar</button></div></div><dl className="ites-report-grid">{Object.entries(report.demand).filter(([key]) => !["id","email"].includes(key)).map(([key,value]) => <div key={key}><dt>{key.replaceAll("_"," ")}</dt><dd>{value == null ? "Não informado" : String(value)}</dd></div>)}</dl><h3>Histórico e decisões</h3>{report.history.length ? report.history.map((event,index) => <article className="ites-card" key={index}><p>{String(event.old_status)} → {String(event.new_status)}</p><p>{String(event.justification)}</p><small>{String(event.first_name)} {String(event.last_name)} · {new Date(String(event.occurred_at)).toLocaleString("pt-BR")}</small></article>) : <p>Esta demanda ainda não possui mudanças de situação.</p>}</div>}
-  </main>
+  </ItesWorkAreaLayout>
 }

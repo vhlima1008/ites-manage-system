@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { Link } from "react-router-dom"
 import { useAuth } from "@/context/auth/auth.context"
+import { ItesWorkAreaLayout } from "./components/ItesWorkAreaLayout"
 import "./ites.css"
 
 type User = { id: string; first_name: string; last_name: string; email: string }
@@ -55,7 +55,7 @@ export default function GrantsPage() {
       setCreating(false)
     }
   }
-  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/administracao/demandas">Demandas</Link></header><h1>Permissões de usuários</h1>
+  return <ItesWorkAreaLayout title="Usuários e papéis" description="Crie contas e atribua papéis de acesso aos recursos administrativos da plataforma.">
     {canManageUsers && <section className="ites-card"><h2>Criar acesso de solicitante</h2><p>A conta fica ativa sem confirmação por e-mail. A senha não será enviada pelo sistema.</p><form className="ites-form" onSubmit={event => void createAccount(event)}>
       <label>Nome<input required maxLength={80} value={newUser.firstName} onChange={event => setNewUser({ ...newUser, firstName: event.target.value })} /></label>
       <label>Sobrenome<input required maxLength={80} value={newUser.lastName} onChange={event => setNewUser({ ...newUser, lastName: event.target.value })} /></label>
@@ -66,5 +66,5 @@ export default function GrantsPage() {
     <label>Usuário <select value={selected} onChange={event => setSelected(event.target.value)}><option value="">Selecione</option>{users.map(user => <option key={user.id} value={user.id}>{user.first_name} {user.last_name} ({user.email})</option>)}</select></label>
     {selected && roles.map(role => <div className="ites-card" key={role.id}><strong>{role.name}</strong> <span>({role.code})</span><button onClick={() => void change(role,!assigned.some(item => item.id === role.id))}>{assigned.some(item => item.id === role.id) ? "Revogar" : "Conceder"}</button></div>)}
     {message && <p role="status">{message}</p>}
-  </main>
+  </ItesWorkAreaLayout>
 }
