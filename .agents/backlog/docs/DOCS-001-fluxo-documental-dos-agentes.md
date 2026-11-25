@@ -19,9 +19,10 @@ Documentar as regras em `.agents/AGENTS.md`, criar índices e modelos para `.age
 - [x] Cada tarefa concluída recebe log em `.agents/logs/`.
 - [x] O backlog usa as categorias `fix`, `feat` e `docs` e os status `pending` e `finished`.
 - [x] Itens documentados como pendentes foram semeados com origem e critérios de aceite.
+- [x] O uso das skills locais atualizadas foi definido e comunicado às tarefas ativas do projeto.
 
 ## Conclusão
 
-- **Log:** `.agents/logs/2026-11-25-documentacao-e-fluxo-dos-agentes.md`.
-- **Commit:** `docs(agents): documenta contexto e fluxo de trabalho`.
+- **Logs:** `.agents/logs/2026-11-25-documentacao-e-fluxo-dos-agentes.md` e `.agents/logs/2026-11-25-uso-das-skills-locais.md`.
+- **Commits:** `docs(agents): documenta contexto e fluxo de trabalho`; `docs(agents): orienta uso das skills locais`.
 - **Verificações:** links relativos conferidos; testes de aplicação não executados por ser uma tarefa documental.

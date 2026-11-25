@@ -7,13 +7,14 @@
 
 ## Resumo
 
-Alinhadas as instruções locais à plataforma ITES e formalizado o fluxo obrigatório de commits, logs de conclusão e backlog por categoria. O backlog inicial inclui itens pendentes já documentados no estado de implementação e na gestão unificada de páginas.
+Alinhadas as instruções locais à plataforma ITES; formalizado o fluxo obrigatório de commits, logs e backlog; e orientados os agentes a descobrir e usar as skills locais atualizadas. O backlog inicial inclui itens pendentes já documentados no estado de implementação e na gestão unificada de páginas.
 
 ## Arquivos
 
 - `.agents/AGENTS.md`
 - `.agents/DESIGN.md`
 - `.agents/README.md`
+- `.agents/skills/` (contexto Spring, persistência, API, erros, segurança, beUI e uso das skills locais)
 - `.agents/skills/beui/SKILL.md`
 - `.agents/skills/spring-boot-architecture-guardian/SKILL.md`
 - `.agents/skills/spring-boot-architecture-guardian/references/local-context.md`
@@ -39,3 +40,4 @@ Alinhadas as instruções locais à plataforma ITES e formalizado o fluxo obriga
 ## Commit
 
 - `docs(agents): documenta contexto e fluxo de trabalho`
+- `docs(agents): orienta uso das skills locais`

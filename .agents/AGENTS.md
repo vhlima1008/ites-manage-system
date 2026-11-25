@@ -18,7 +18,22 @@ Leia primeiro o README da raiz e consulte, conforme o escopo:
 
 Se uma documentação divergir do código, verifique a implementação e os testes próximos. Não trate planos, evidências antigas ou propostas marcadas como pendentes como funcionalidades atuais.
 
-## 2. Idioma e nomenclatura
+## 2. Skills locais obrigatórias
+
+O responsável pelo projeto está atualizando as skills em `.agents/skills/`. Elas são instruções locais da codebase e devem ser usadas pelos agentes conforme a tarefa.
+
+- No início de cada tarefa, redescubra as skills disponíveis em `.agents/skills/`; não use uma lista antiga como catálogo definitivo.
+- Selecione todas as skills cujo gatilho e escopo correspondam à tarefa. Leia o `SKILL.md` completo e os arquivos de referência que ele exigir antes de implementar, revisar ou validar.
+- Releia a versão no workspace quando retomar uma tarefa longa, pois as skills podem ter sido atualizadas durante o trabalho.
+- Combine orientação de linguagem, stack, arquitetura e especialidade quando aplicável. Exemplo: tarefas Java/Spring podem exigir `java-conventions`, `spring-boot-server`, `spring-boot-architecture-guardian` e a skill focada em persistência, API, segurança, validação, erros ou testes.
+- Para UI, confira as skills pertinentes de `shadcn`, `beui` e React. Para diagramas, SDD4J, Quarkus ou MicroProfile, use as skills correspondentes somente quando a tarefa e o stack realmente se aplicarem.
+- Para criar commits, consulte `conventional-commit` e revise o índice do Git. A autorização explícita e persistente do usuário para commitar mudanças não deve ser solicitada novamente.
+- Não carregue todas as skills indiscriminadamente. Skills sem relação com a tarefa não alteram a arquitetura nem o escopo do projeto.
+- Se uma skill genérica divergir das instruções do usuário, da arquitetura documentada ou do código atual, siga as instruções de prioridade superior e registre a adaptação necessária.
+
+As instruções locais devem ser descobertas novamente a cada tarefa; não presuma que o catálogo exibido em uma sessão anterior continua completo ou inalterado.
+
+## 3. Idioma e nomenclatura
 
 - Escreva documentação e instruções locais em português brasileiro.
 - Preserve identificadores de código, nomes de classes, JSON, tabelas, permissões e rotas já estabelecidos.
@@ -26,7 +41,7 @@ Se uma documentação divergir do código, verifique a implementação e os test
 - Não traduza identificadores nem renomeie contratos apenas para uniformizar o idioma.
 - Skills de terceiros podem manter o idioma e o conteúdo de origem; orientações locais devem esclarecer quando suas recomendações não se aplicam ao stack deste projeto.
 
-## 3. Mapa do repositório e stack atual
+## 4. Mapa do repositório e stack atual
 
 - `web/`: aplicação React 19 com TypeScript, Vite, React Router e Tailwind CSS. Reúne portal, autenticação, solicitantes, demandas, organizações, projetos, publicações, temas e editor.
 - `server/`: API Java 25 com Spring Boot 4.1.1, Spring MVC/Security, validação, Spring JDBC e PostgreSQL. A organização atual agrupa classes por responsabilidade e domínio em `controllers/`, `services/`, `repositories/`, `models/` e `utils/dtos/`.
@@ -39,7 +54,7 @@ O banco operacional é PostgreSQL. Flyway em `server/src/main/resources/db/migra
 
 Não introduza JPA, outro ORM, outro framework frontend ou uma segunda convenção de pacotes sem requisito explícito e justificativa compatível com a arquitetura.
 
-## 4. Compreensão e preservação do trabalho existente
+## 5. Compreensão e preservação do trabalho existente
 
 Antes de alterar arquivos:
 
@@ -51,7 +66,7 @@ Antes de alterar arquivos:
 
 Não reverta nem sobrescreva mudanças do usuário. Não faça formatação global, remoção de arquivos ou reestruturação ampla como efeito colateral de uma alteração localizada.
 
-## 5. Limites de arquitetura
+## 6. Limites de arquitetura
 
 ### Frontend
 
@@ -78,7 +93,7 @@ Não reverta nem sobrescreva mudanças do usuário. Não faça formatação glob
 - Preserve índices, chaves, constraints, gatilhos e escopos de tenant que sustentam regras de negócio.
 - Diferencie o modelo operacional do exercício acadêmico em `database/coursework/`; não misture os dois bancos ou suas definições.
 
-## 6. Regras do domínio ITES
+## 7. Regras do domínio ITES
 
 - Autorização é verificada pela API em cada operação protegida. Ocultar controles na interface não concede nem revoga acesso.
 - Vínculo com organização não concede papel administrativo. Concessões e escopos persistidos determinam o acesso.
@@ -92,7 +107,7 @@ Não reverta nem sobrescreva mudanças do usuário. Não faça formatação glob
 
 Consulte requisitos, serviços, permissões e migrations antes de alterar qualquer uma dessas regras.
 
-## 7. Interface, identidade e componentes
+## 8. Interface, identidade e componentes
 
 - A marca local é `web/src/assets/brand/ites-mark.svg`. A identidade e os tokens de cor estão definidos na folha global `web/src/index.css`; mantenha ambos como fonte da verdade.
 - A fonte principal do shell é definida pelos tokens CSS existentes. Conteúdo editável pode ter tokens próprios; não deixe o tema do produto sobrescrever estilos do conteúdo publicado ou exportado.
@@ -101,7 +116,7 @@ Consulte requisitos, serviços, permissões e migrations antes de alterar qualqu
 - Respeite semântica, labels, foco visível, teclado, contraste e preferência por movimento reduzido.
 - Use linguagem clara, acolhedora e institucional. Evite aparência de painel SaaS genérico quando a tela pertence ao portal ou à gestão de demandas.
 
-## 8. Segurança e privacidade
+## 9. Segurança e privacidade
 
 - Trate todo dado enviado pelo navegador como não confiável.
 - Revalide autorização, titularidade, vínculo de organização e escopo no servidor.
@@ -110,7 +125,7 @@ Consulte requisitos, serviços, permissões e migrations antes de alterar qualqu
 - Não inclua segredos em código, exemplos, testes versionados ou documentação.
 - Mudanças em autenticação, concessões, autorização, auditoria, upload ou exportação exigem leitura das regras de segurança e dos testes correspondentes.
 
-## 9. Qualidade e validação
+## 10. Qualidade e validação
 
 - Prefira a menor mudança completa e coesa. Evite abstrações especulativas, camadas cerimoniais e dependências sem necessidade concreta.
 - Preserve contratos de API, schema e conteúdo já persistido, salvo quando a solicitação incluir sua evolução.
@@ -127,7 +142,7 @@ Consulte requisitos, serviços, permissões e migrations antes de alterar qualqu
 - Para mudanças de interface, valide no navegador em 1920×1080 e 390×844, capture ambas as dimensões e inspecione o conteúdo, o menu móvel, o foco, o overflow e os estados de carregamento/vazio/erro. Quando o navegador automatizado ficar preso em fontes externas, aguarde o carregamento visual com limite de tempo e capture após dois quadros de animação; não trate o tempo limite das fontes como falha de aplicação.
 - Não salve capturas com e-mail, token, senha ou identificadores pessoais visíveis. Evidências versionadas devem mostrar dimensões e rota em um README ou relatório associado.
 
-## 10. Commits obrigatórios
+## 11. Commits obrigatórios
 
 Toda alteração feita por um agente neste repositório deve ser registrada em um commit depois de revisada e validada na medida adequada à tarefa.
 
@@ -138,7 +153,7 @@ Toda alteração feita por um agente neste repositório deve ser registrada em u
 - Revise o conteúdo do índice com `git diff --cached` antes do commit. Não reescreva commits existentes e não faça push sem pedido explícito.
 - Se identidade Git, conflito, hook ou outra condição impedir o commit, não declare a tarefa concluída: registre o bloqueio no log e deixe o item do backlog como `pending`.
 
-## 11. Logs de alterações
+## 12. Logs de alterações
 
 Registre cada tarefa concluída em `.agents/logs/`, em um arquivo Markdown próprio nomeado por data e resumo, por exemplo `AAAA-MM-DD-resumo.md`. O log faz parte do commit da tarefa e deve conter:
 
@@ -150,7 +165,7 @@ Registre cada tarefa concluída em `.agents/logs/`, em um arquivo Markdown próp
 
 Não copie tokens, credenciais, dados pessoais ou conteúdo sensível para os logs. Alterações ainda não concluídas não recebem log de conclusão.
 
-## 12. Backlog de trabalho identificado
+## 13. Backlog de trabalho identificado
 
 Mantenha itens em `.agents/backlog/fix/`, `.agents/backlog/feat/` ou `.agents/backlog/docs/`, conforme o tipo. Cada item é um arquivo Markdown com ID único, origem, descrição, critérios de aceite, status e, quando finalizado, log e assunto do commit.
 
@@ -160,7 +175,7 @@ Mantenha itens em `.agents/backlog/fix/`, `.agents/backlog/feat/` ou `.agents/ba
 - Antes de criar um cartão, procure itens equivalentes para evitar duplicação. Mantenha os itens pendentes até sua conclusão comprovada; não os remova para limpar a lista.
 - Use `.agents/backlog/TEMPLATE.md` como modelo e atualize o índice em `.agents/backlog/README.md` quando adicionar ou finalizar cartões.
 
-## 13. Conclusão e comunicação
+## 14. Conclusão e comunicação
 
 Ao concluir, resuma em português brasileiro o que mudou, por que a mudança corresponde ao sistema atual, o assunto do commit e quais verificações foram executadas. Cite pendências apenas quando afetarem o resultado solicitado.
 
