@@ -13,3 +13,5 @@ Use somente os status `pending` e `finished`. Um cartão só passa a `finished` 
 | [FEAT-002](feat/FEAT-002-notificar-decisoes-de-demandas.md) | feat | pending | Avaliar notificações ao solicitante sobre decisões |
 | [DOCS-001](docs/DOCS-001-fluxo-documental-dos-agentes.md) | docs | finished | Documentar commits, logs e backlog dos agentes |
 | [DOCS-002](docs/DOCS-002-reconciliar-modelos-do-banco.md) | docs | pending | Reconciliar documentação acadêmica e schema operacional |
+| [DOCS-003](docs/DOCS-003-skill-revisao-arquitetural.md) | docs | finished | Criar skill de revisão arquitetural e refatoração aprovada |
+| [DOCS-004](docs/DOCS-004-skill-organizacao-de-commits.md) | docs | finished | Criar skill para analisar histórico e organizar commits |
