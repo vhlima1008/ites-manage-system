@@ -9,7 +9,9 @@ Use somente os status `pending` e `finished`. Um cartão só passa a `finished` 
 | ID | Tipo | Status | Resumo |
 |---|---|---|---|
 | [FIX-001](fix/FIX-001-segregar-credenciais-do-banco.md) | fix | pending | Separar credencial de runtime das permissões de migração |
+| [FIX-002](fix/FIX-002-revisar-descoberta-de-paginas.md) | fix | finished | Melhorar descoberta de páginas e fluxo da administração |
 | [FIX-004](fix/FIX-004-globalizar-sistema-de-temas.md) | fix | finished | Aplicar o tema globalmente e removê-lo do editor |
+| [FIX-005](fix/FIX-005-revisar-conteudo-de-exemplo-no-portal.md) | fix | pending | Substituir conteúdos genéricos por conteúdo institucional aprovado |
 | [FEAT-001](feat/FEAT-001-integrar-paginas-ao-editor.md) | feat | pending | Integrar gradualmente outras páginas ao editor principal |
 | [FEAT-002](feat/FEAT-002-notificar-decisoes-de-demandas.md) | feat | pending | Avaliar notificações ao solicitante sobre decisões |
 | [DOCS-001](docs/DOCS-001-fluxo-documental-dos-agentes.md) | docs | finished | Documentar commits, logs e backlog dos agentes |
