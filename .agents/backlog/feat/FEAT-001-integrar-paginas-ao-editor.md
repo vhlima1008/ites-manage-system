@@ -24,3 +24,5 @@ Planejar e migrar somente conteúdo institucional público aprovado, preservando
 ## Progresso em 27/11/2026
 
 Adicionada cobertura de regressão para caminhos de projeto sem publicação e para os prefixos reservados. A execução expôs uma incompatibilidade entre a ação de auditoria gravada pelo serviço e a constraint do banco; a migration V31 corrige a lista permitida. A integração de páginas institucionais ainda depende da seleção e aprovação de conteúdo público; o cartão continua `pending`.
+
+Conclusão comum da discussão: o primeiro piloto sugerido é `Quem somos`, no projeto raiz com caminho canônico `/quem-somos`, usando apenas fatos oficiais para um rascunho atribuído, sem imagens e sem publicação até aceite da pessoa responsável pelo conteúdo. `/institucional/:slug` continua servindo os snapshots legados durante a revisão; a migração exigirá uma ponte/redirect específico que consulte somente publicações ativas. `/institucional` permanece reservado e não deve receber prefixo de projeto.

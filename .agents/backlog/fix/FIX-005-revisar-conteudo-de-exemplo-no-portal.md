@@ -23,3 +23,5 @@ O conteúdo publicado não foi alterado durante a revisão para evitar inventar 
 ## Progresso em 27/11/2026
 
 Removidos os microtextos promocionais em inglês e as fotos externas padrão dos renderizadores `HeroClassic`, `HeroSplit` e `AboutClassic`. O estado sem imagem agora usa o placeholder geométrico existente. Rascunho e publicação persistidos foram preservados. O cartão continua `pending` até receber texto institucional aprovado, mídia autorizada e validação responsiva/acessível.
+
+Discussão entre agentes confirmou que seeds e templates do repositório não comprovam aprovação institucional. Fontes oficiais do IFRJ podem embasar fatos para uma proposta parafraseada e atribuída, mas a página deve permanecer não publicada até revisão de uma pessoa responsável pelo conteúdo. Nenhuma fotografia deve ser adicionada sem licença/consentimento; o estado da página `About` publicada precisa ser conferido sem editar seu snapshot.
