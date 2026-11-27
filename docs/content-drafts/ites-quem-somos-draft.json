@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "ITES — rascunho de revisão",
+  "activePageId": "draft-ites-quem-somos",
+  "rootPageId": "draft-ites-home",
+  "pages": [
+    {
+      "id": "draft-ites-home",
+      "name": "Início (estrutura de revisão)",
+      "slug": "inicio",
+      "blocks": []
+    },
+    {
+      "id": "draft-ites-quem-somos",
+      "name": "Quem somos",
+      "slug": "quem-somos",
+      "parentPageId": "draft-ites-home",
+      "blocks": [
+        {
+          "id": "draft-ites-quem-somos-intro",
+          "definitionId": "background-pattern",
+          "props": {
+            "eyebrow": "Incubadora Tecnológica de Economia Solidária",
+            "title": "Quem somos",
+            "description": "A ITES do IFRJ Campus Niterói busca fortalecer, apoiar e desenvolver iniciativas de economia solidária. Sua atuação considera a geração de trabalho e renda e as dimensões sociais, políticas e culturais do território.",
+            "button": "",
+            "href": "",
+            "items": [],
+            "appearance": "default"
+          }
+        }
+      ]
+    }
+  ]
+}
