@@ -20,3 +20,7 @@ Definir se e como avisar o titular após uma decisão, respeitando preferências
 - [ ] Mensagem não revela dados a destinatário não autorizado e usa links seguros.
 - [ ] O comportamento sem provedor configurado permanece explícito e funcional.
 - [ ] Fluxo e limitações ficam documentados e cobertos por validações pertinentes.
+
+## Progresso em 27/11/2026
+
+Análise confirmou que `DemandService.decide` grava situação e evento na mesma transação e que `AuthMailer` envia apenas após o commit, sem reverter decisões por falha de envio. `MAILER_ENABLED=false` (padrão) usa gateway sem envio. Solicitantes autenticados consultam suas próprias demandas; envios anônimos guardam o e-mail informado, mas não têm consulta segura ou link de status. O cartão continua `pending` até definir quais transições notificam e como tratar envios anônimos sem expor dados.
