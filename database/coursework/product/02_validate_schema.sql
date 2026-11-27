@@ -10,6 +10,7 @@ DECLARE
     permission_count integer;
     validation_user_id uuid := gen_random_uuid();
     validation_demand_id uuid := gen_random_uuid();
+    validation_public_demand_id uuid := gen_random_uuid();
     validation_audit_id uuid := gen_random_uuid();
     rejected boolean;
 BEGIN
@@ -19,8 +20,8 @@ BEGIN
       AND table_type = 'BASE TABLE'
       AND table_name <> 'flyway_schema_history';
 
-    IF product_table_count <> 35 THEN
-        RAISE EXCEPTION 'Esperadas 35 tabelas do produto; encontradas %', product_table_count;
+    IF product_table_count <> 36 THEN
+        RAISE EXCEPTION 'Esperadas 36 tabelas do produto; encontradas %', product_table_count;
     END IF;
 
     SELECT count(*) INTO permission_count FROM app_permissions;
@@ -44,8 +45,8 @@ BEGIN
     IF (SELECT count(*) FROM pg_trigger t
         JOIN pg_class c ON c.oid = t.tgrelid
         JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND NOT t.tgisinternal) <> 4 THEN
-        RAISE EXCEPTION 'A quantidade esperada de gatilhos operacionais é 4';
+        WHERE n.nspname = 'public' AND NOT t.tgisinternal) <> 6 THEN
+        RAISE EXCEPTION 'A quantidade esperada de gatilhos operacionais é 6';
     END IF;
 
     IF NOT EXISTS (
@@ -54,6 +55,19 @@ BEGIN
         SELECT 1 FROM institutional_pages WHERE slug = 'painel-demandas'
     ) THEN
         RAISE EXCEPTION 'Páginas institucionais iniciais não foram provisionadas';
+    END IF;
+
+    IF to_regclass('public.public_demand_intakes') IS NULL
+       OR NOT EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'projects'
+              AND column_name = 'route_prefix'
+       )
+       OR NOT EXISTS (
+            SELECT 1 FROM pg_indexes
+            WHERE schemaname = 'public' AND indexname = 'uq_publications_route_prefix'
+       ) THEN
+        RAISE EXCEPTION 'Estrutura de demandas públicas ou prefixos de rota incompleta';
     END IF;
 
     -- Uma permissão temporária comprova a sincronização automática do administrador.
@@ -79,6 +93,17 @@ BEGIN
             'Demanda temporária para validar o gatilho de situação', 'LOW');
     UPDATE demands SET status = 'Aceita para atendimento' WHERE id = validation_demand_id;
 
+    INSERT INTO demands(id, requester_id, requester_name_snapshot, requester_email_snapshot,
+                        capacity, service, description, urgency)
+    VALUES (validation_public_demand_id, NULL, 'Solicitante público',
+            'validation-public@example.invalid', 'GROUP', 'formação',
+            'Demanda anônima temporária para validar o formulário público', 'LOW');
+    INSERT INTO public_demand_intakes
+        (demand_id, publication_id, publication_version, form_version_id, page_id, block_id, answers)
+    VALUES (validation_public_demand_id, gen_random_uuid(), 1, gen_random_uuid(),
+            'public-form-page', 'public-form-block', '[]'::jsonb);
+    SET CONSTRAINTS demands_public_intake_required, public_demand_intake_matches_requester IMMEDIATE;
+
     rejected := false;
     BEGIN
         UPDATE demands SET status = 'Pendente' WHERE id = validation_demand_id;
@@ -89,6 +114,7 @@ BEGIN
         RAISE EXCEPTION 'O gatilho aceitou uma transição de demanda inválida';
     END IF;
     DELETE FROM demands WHERE id = validation_demand_id;
+    DELETE FROM demands WHERE id = validation_public_demand_id;
     DELETE FROM users WHERE id = validation_user_id;
 
     -- Este evento de teste permanece na tabela para respeitar a imutabilidade auditável.

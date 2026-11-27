@@ -17,8 +17,8 @@ database/coursework/
 │   ├── 08_provision_users.sql    # criação interativa de usuários LOGIN
 │   └── run_all.sql               # execução acadêmica na ordem necessária
 ├── product/
-│   ├── 01_apply_migrations.sql   # inclui as migrações oficiais V1–V28
-│   ├── 02_validate_schema.sql    # valida tabelas, grants e gatilhos
+│   ├── 01_apply_migrations.sql   # inclui as migrações oficiais V1–V30
+│   ├── 02_validate_schema.sql    # valida tabelas, grants, gatilhos e rotas públicas
 │   ├── 03_queries.sql            # consultas sobre as tabelas operacionais
 │   └── run_all.sql               # orquestra o percurso do produto
 ├── run_all.sql                   # ponto de entrada acadêmico preservado
@@ -61,7 +61,7 @@ docker exec ites-coursework-product psql -v ON_ERROR_STOP=1 \
   -f /workspace/database/coursework/run_product.sql
 ```
 
-Esse comando aplica as migrações, valida a estrutura e executa as consultas. Como não carrega dados de negócio, consultas sobre demandas e publicações retornam zero linhas. A página inicial publicada e o projeto `ROOT` são provisionados pelo backend quando há administrador e organização padrão.
+Esse comando aplica as migrações até V30, valida as 36 tabelas, as permissões, os gatilhos de integridade, o intake anônimo e os prefixos de rota e executa as consultas. Como não carrega dados de negócio, consultas sobre demandas e publicações retornam zero linhas. Os projetos públicos `ROOT` e `Demandas` são provisionados pelo backend quando há administrador e organização padrão.
 
 Para abrir uma sessão interativa no terminal dentro do contêiner de produto, execute:
 

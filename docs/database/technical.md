@@ -4,21 +4,21 @@
 
 A ITES, incubadora associada ao IFRJ Campus Niterói, recebe solicitações de grupos e organizações de economia solidária, acompanha decisões e publica informação institucional. A base relacional preserva pessoas, organizações, demandas, papéis, páginas publicadas e trilhas de auditoria.
 
-A proposta do banco foi validada pelo responsável do projeto nesta conversa. `database/coursework/academic/` contém o modelo acadêmico de 12 tabelas; `database/coursework/product/` oferece acesso de estudo às migrações oficiais do produto. O segundo percurso não copia definições nem substitui o Flyway: sua lista de inclusões aponta diretamente para `server/src/main/resources/db/migration/` e atualmente chega à V28. Os comandos de entrada preservados na raiz são `run_all.sql` e `run_product.sql`.
+A proposta do banco foi validada pelo responsável do projeto nesta conversa. `database/coursework/academic/` contém o modelo acadêmico de 12 tabelas; `database/coursework/product/` oferece acesso de estudo às migrações oficiais do produto. O segundo percurso não copia definições nem substitui o Flyway: sua lista de inclusões aponta diretamente para `server/src/main/resources/db/migration/` e chega à V30. Os comandos de entrada preservados na raiz são `run_all.sql` e `run_product.sql`.
 
 O SGBD é PostgreSQL, compatível com a infraestrutura do produto. A validação documentada aqui foi executada em PostgreSQL 16. O PDF original de requisitos e o template institucional não foram encontrados; os requisitos reproduzidos no pedido do projeto são a referência utilizada.
 
 ## Acesso ao schema operacional
 
-O schema operacional contém 35 tabelas da aplicação. A lista e as relações evoluem nas migrações Flyway, que são a fonte única das definições. Para inspecionar essas estruturas sem conectar a aplicação a um banco sem histórico Flyway, siga [database/coursework/README.md](../../database/coursework/README.md) e execute `run_product.sql` em uma instância PostgreSQL descartável.
+O schema operacional contém 36 tabelas da aplicação. A lista e as relações evoluem nas migrações Flyway, que são a fonte única das definições. Para inspecionar essas estruturas sem conectar a aplicação a um banco sem histórico Flyway, siga [database/coursework/README.md](../../database/coursework/README.md) e execute `run_product.sql` em uma instância PostgreSQL descartável.
 
-O carregamento foi organizado em uma transação por arquivo, como no comportamento padrão do Flyway. Isso é necessário para migrações que usam tabelas temporárias com `ON COMMIT DROP`. A validação verifica as 35 tabelas, as 17 permissões atuais, sua associação ao papel `ADMINISTRATOR`, as quatro declarações de gatilho, a restrição de unicidade do projeto `ROOT` e as páginas institucionais iniciais. As consultas sobre o schema operacional estão em `database/coursework/product/03_queries.sql`.
+O carregamento foi organizado em uma transação por arquivo, como no comportamento padrão do Flyway. Isso é necessário para migrações que usam tabelas temporárias com `ON COMMIT DROP`. A validação verifica as 36 tabelas, as permissões e sua associação ao papel `ADMINISTRATOR`, os seis gatilhos de integridade, as restrições de rota, o intake anônimo e as páginas institucionais iniciais. As consultas sobre o schema operacional estão em `database/coursework/product/03_queries.sql`.
 
-Esse banco de estudo não contém `flyway_schema_history` e não deve ser usado como banco de execução da aplicação. Para a aplicação real, o backend executa o Flyway e registra as migrações. A instância recém-migrada não tem dados de negócio: o provisionador cria a página inicial publicada e o projeto raiz depois que existem administrador e organização padrão.
+Esse banco de estudo não contém `flyway_schema_history` e não deve ser usado como banco de execução da aplicação. Para a aplicação real, o backend executa o Flyway e registra as migrações. A instância recém-migrada não tem dados de negócio: com um administrador ativo e organização padrão, os provisionadores criam e publicam o projeto raiz e o projeto de entrada de demandas.
 
 ## Modelo lógico acadêmico
 
-O modelo acadêmico contém 12 tabelas. `users` e `organizations` se relacionam com demandas e páginas; papéis e permissões formam relações N:N por tabelas de associação; eventos preservam decisões, concessões e publicações. [Abrir o diagrama lógico acadêmico em SVG](logical-model.svg). Ele permanece como material da atividade acadêmica e não deve ser interpretado como o diagrama completo das 35 tabelas operacionais.
+O modelo acadêmico contém 12 tabelas. `users` e `organizations` se relacionam com demandas e páginas; papéis e permissões formam relações N:N por tabelas de associação; eventos preservam decisões, concessões e publicações. [Abrir o diagrama lógico acadêmico em SVG](logical-model.svg). Ele permanece como material da atividade acadêmica e não deve ser interpretado como o diagrama completo das 36 tabelas operacionais.
 
 Relacionamentos e cardinalidades:
 
@@ -132,7 +132,7 @@ Os procedimentos de escrita usam `SECURITY DEFINER` com `search_path` fixo. Em P
 
 ### Gatilhos operacionais
 
-No schema operacional, as migrações instalam quatro gatilhos: sincronização de novas permissões com o papel `ADMINISTRATOR`; validação de transições em `demands`; bloqueio de `UPDATE`/`DELETE` e de `TRUNCATE` em `organization_audit_events`. A V24 também sincroniza as permissões existentes; cada nova linha inserida em `app_permissions` é associada ao papel administrativo na mesma transação. A validação de transição não grava sozinha uma linha em `demand_events`; o serviço da aplicação atualiza a demanda e registra o evento na mesma transação.
+No schema operacional V30, as migrações instalam seis gatilhos: sincronização de novas permissões com o papel `ADMINISTRATOR`; validação de transições em `demands`; bloqueio de `UPDATE`/`DELETE` e de `TRUNCATE` em `organization_audit_events`; e validação de consistência entre demandas sem conta e seus registros de intake público. A V24 também sincroniza as permissões existentes; cada nova linha inserida em `app_permissions` é associada ao papel administrativo na mesma transação. A validação de transição não grava sozinha uma linha em `demand_events`; o serviço da aplicação atualiza a demanda e registra o evento na mesma transação.
 
 ## Administração, permissões e integridade — ADP3
 
@@ -149,12 +149,12 @@ Aplicação, permissões de negócio e papéis do PostgreSQL são camadas difere
 
 ## Evidências, limites e próximos passos
 
-A validação acadêmica limpa em `postgres:16-alpine` executou criação, carga, as 11 consultas, funções, procedimentos, gatilhos, privilégios, testes positivos/negativos e contagens. As evidências estão na [transcrição acadêmica](evidence/coursework-validation-postgresql16.txt) e na [validação das contas LOGIN](evidence/database-users-validation-postgresql16.txt). A execução adicional do percurso `database/coursework/run_product.sql` contra PostgreSQL 16 está registrada em [evidence/product-schema-validation-postgresql16.md](evidence/product-schema-validation-postgresql16.md), com saída integral em TXT.
+A validação acadêmica limpa em `postgres:16-alpine` executou criação, carga, as 11 consultas, funções, procedimentos, gatilhos, privilégios, testes positivos/negativos e contagens. As evidências estão na [transcrição acadêmica](evidence/coursework-validation-postgresql16.txt) e na [validação das contas LOGIN](evidence/database-users-validation-postgresql16.txt). A execução histórica do percurso `database/coursework/run_product.sql` contra PostgreSQL 16 está registrada em [evidence/product-schema-validation-postgresql16.md](evidence/product-schema-validation-postgresql16.md). A validação da versão V30 está em [evidence/product-schema-validation-postgresql16-v30.md](evidence/product-schema-validation-postgresql16-v30.md).
 
 Pendências documentadas:
 
 - O número de papéis e permissões é menor que 20 por razões semânticas; falta aprovação acadêmica dessa exceção.
-- O diagrama lógico exportado continua descrevendo o modelo acadêmico de 12 tabelas; o schema operacional possui 35 tabelas e deve ser consultado pelas migrações Flyway ou pelo percurso isolado `run_product.sql`.
+- O diagrama lógico exportado continua descrevendo o modelo acadêmico de 12 tabelas; o schema operacional possui 36 tabelas e deve ser consultado pelas migrações Flyway ou pelo percurso isolado `run_product.sql`.
 - As contas LOGIN foram exercitadas somente em banco descartável, com senhas temporárias que não foram preservadas; isso não valida a gestão de segredos de produção.
 - O modelo lógico nesta pasta representa o schema acadêmico; falta diagrama abrangente e sincronizado do schema real do produto.
 - O runtime da aplicação ainda precisa ser separado da identidade proprietária usada pelas migrações.

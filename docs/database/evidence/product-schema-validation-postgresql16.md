@@ -1,5 +1,7 @@
 # Evidência do schema operacional em PostgreSQL 16
 
+Este relatório preserva uma execução anterior às migrações V29 e V30. A validação atual, com 36 tabelas, seis gatilhos e intake público, está em [product-schema-validation-postgresql16-v30.md](product-schema-validation-postgresql16-v30.md).
+
 ## Ambiente
 
 As migrações oficiais foram aplicadas em um contêiner descartável `postgres:16-alpine`, com banco vazio e sem porta de rede publicada. O contêiner recebeu o repositório em modo somente leitura. A execução usou `database/coursework/run_product.sql`, que delega a `product/01_apply_migrations.sql`, inclui os arquivos Flyway de V1 a V28 em ordem e confirma cada migração em sua própria transação.

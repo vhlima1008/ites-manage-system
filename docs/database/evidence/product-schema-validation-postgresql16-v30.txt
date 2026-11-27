@@ -1,0 +1,307 @@
+Etapa 1/3: aplicar as migrações oficiais do produto
+Aplicando as migrações oficiais do produto em banco de estudo isolado.
+A ordem e o conteúdo abaixo são os mesmos usados pelo Flyway.
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+COMMIT
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+COMMIT
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+COMMIT
+CREATE TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+COMMIT
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+SELECT 0
+INSERT 0 0
+INSERT 0 0
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+INSERT 0 0
+COMMIT
+ALTER TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+INSERT 0 4
+INSERT 0 0
+CREATE INDEX
+COMMIT
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+COMMIT
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+INSERT 0 0
+DELETE 0
+INSERT 0 0
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+ALTER TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+ALTER TABLE
+SELECT 0
+SELECT 0
+INSERT 0 0
+SELECT 0
+SELECT 0
+INSERT 0 0
+UPDATE 0
+ALTER TABLE
+UPDATE 0
+INSERT 0 0
+INSERT 0 0
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+COMMIT
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+ALTER TABLE
+COMMIT
+CREATE TABLE
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+COMMIT
+ALTER TABLE
+UPDATE 0
+UPDATE 0
+ALTER TABLE
+COMMIT
+ALTER TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+INSERT 0 4
+INSERT 0 11
+INSERT 0 11
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+INSERT 0 7
+CREATE FUNCTION
+CREATE TRIGGER
+COMMIT
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 0
+COMMIT
+INSERT 0 6
+COMMIT
+INSERT 0 1
+COMMIT
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+COMMIT
+DO
+COMMIT
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+COMMIT
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+UPDATE 0
+UPDATE 0
+UPDATE 0
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+Migrações oficiais aplicadas.
+Etapa 2/3: validar estrutura, grants e gatilhos
+DO
+       verification        | total
+---------------------------+-------
+ product_tables            |    36
+ application_permissions   |    17
+ administrator_permissions |    17
+ root_project_unique_index |     1
+ institutional_pages       |     8
+(5 rows)
+
+        verification         | total
+-----------------------------+-------
+ immutable_audit_test_record |     1
+(1 row)
+
+        table_name         |               trigger_name                |                                                                                                         trigger_definition
+---------------------------+-------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ app_permissions           | ites_sync_administrator_permission        | CREATE TRIGGER ites_sync_administrator_permission AFTER INSERT ON public.app_permissions FOR EACH ROW EXECUTE FUNCTION ites_sync_administrator_permission()
+ demands                   | demands_public_intake_required            | CREATE CONSTRAINT TRIGGER demands_public_intake_required AFTER INSERT OR UPDATE OF requester_id ON public.demands DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ites_validate_public_demand_intake()
+ demands                   | ites_demand_transition_guard              | CREATE TRIGGER ites_demand_transition_guard BEFORE UPDATE ON public.demands FOR EACH ROW EXECUTE FUNCTION ites_demand_transition_guard()
+ organization_audit_events | trg_organization_audit_events_immutable   | CREATE TRIGGER trg_organization_audit_events_immutable BEFORE DELETE OR UPDATE ON public.organization_audit_events FOR EACH ROW EXECUTE FUNCTION reject_organization_audit_event_mutation()
+ organization_audit_events | trg_organization_audit_events_no_truncate | CREATE TRIGGER trg_organization_audit_events_no_truncate BEFORE TRUNCATE ON public.organization_audit_events FOR EACH STATEMENT EXECUTE FUNCTION reject_organization_audit_event_mutation()
+ public_demand_intakes     | public_demand_intake_matches_requester    | CREATE CONSTRAINT TRIGGER public_demand_intake_matches_requester AFTER INSERT OR DELETE OR UPDATE ON public.public_demand_intakes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ites_validate_public_demand_intake()
+(6 rows)
+
+Etapa 3/3: executar consultas de referência
+ code | status | urgency | service | created_at
+------+--------+---------+---------+------------
+(0 rows)
+
+ code | service | created_at
+------+---------+------------
+(0 rows)
+
+ name | economic_sector
+------+-----------------
+(0 rows)
+
+ code | status | created_at
+------+--------+------------
+(0 rows)
+
+ public_key | project_id | current_version
+------------+------------+-----------------
+(0 rows)
+
+ name | status | total_demands
+------+--------+---------------
+(0 rows)
+
+ first_name | last_name | new_status | decisions
+------------+-----------+------------+-----------
+(0 rows)
+
+ economic_sector | service | total_demands
+-----------------+---------+---------------
+(0 rows)
+
+ id | name
+----+------
+(0 rows)
+
+ id | first_name | last_name
+----+------------+-----------
+(0 rows)
+
+ id | first_name | last_name
+----+------------+-----------
+(0 rows)

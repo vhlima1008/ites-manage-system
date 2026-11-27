@@ -33,5 +33,5 @@ Os testes de segurança confirmaram leitura e inclusão permitidas pelo papel `i
 
 - A carga é demonstrativa, não contém usuários autenticáveis e não deve ser carregada em produção.
 - Os testes fazem `SET ROLE` em papéis sem login; não validam senhas de usuários LOGIN. `academic/08_provision_users.sql` é interativo e não foi executado nesta evidência.
-- Esta execução valida o schema acadêmico independente. Não prova equivalência com as 35 tabelas operacionais do Flyway nem executa consultas acadêmicas sobre o banco de produção.
+- Esta execução valida o schema acadêmico independente. Não prova equivalência com as 36 tabelas operacionais atuais do Flyway nem executa consultas acadêmicas sobre o banco de produção.
 - A transcrição inclui saída real; não foram inseridos resultados fabricados.
