@@ -1,6 +1,6 @@
 # Índice da documentação — ITES
 
-**Situação:** os scripts SQL estão organizados em `database/coursework/academic/` e `database/coursework/product/`. O ponto de entrada `run_product.sql` aplica as migrações Flyway oficiais até a V30, sem duplicar definições; a validação confirma o schema operacional, incluindo intake público de demandas e prefixos de rota. O modelo acadêmico mantém a exceção semântica dos catálogos pequenos. O PDF original de requisitos e o modelo institucional não foram localizados; a especificação reproduzida no pedido é a fonte utilizada.
+**Situação:** os scripts SQL estão organizados em `database/coursework/academic/` e `database/coursework/product/`. O ponto de entrada `run_product.sql` aplica as migrações Flyway oficiais até a V31, sem duplicar definições; o schema operacional inclui intake público de demandas, prefixos de rota e a auditoria da edição desses prefixos. O modelo acadêmico mantém a exceção semântica dos catálogos pequenos. O PDF original de requisitos e o modelo institucional não foram localizados; a especificação reproduzida no pedido é a fonte utilizada.
 
 - [Auditoria do repositório](architecture/audit.md)
 - [Especificação de requisitos](requirements/specification.md)
@@ -12,7 +12,7 @@
 - [Acesso isolado ao schema operacional](../database/coursework/README.md)
 - [Evidência PostgreSQL 16](database/evidence/coursework-validation-postgresql16.md)
 - [Evidência do schema operacional PostgreSQL 16](database/evidence/product-schema-validation-postgresql16.md)
-- [Validação atual do schema operacional V30](database/evidence/product-schema-validation-postgresql16-v30.md)
+- [Validação do schema operacional V31](database/evidence/product-schema-validation-postgresql16-v31.md)
 - [Evidência de contas e privilégios](database/evidence/database-users-validation-postgresql16.txt)
 - [Roteiro de entrega e validação](plans/delivery.md)
 - [Situação atual](CHECKPOINT.md)

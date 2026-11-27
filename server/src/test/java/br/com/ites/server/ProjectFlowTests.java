@@ -1113,6 +1113,52 @@ class ProjectFlowTests {
     }
 
     @Test
+    void unpublishedProjectRouteIsNotResolvableAnonymously() throws Exception {
+        String owner = register();
+        JsonNode project = create(owner, "Rascunho público", document("Rascunho público", "draft"));
+        String projectId = project.path("id").asText();
+        String routePrefix = "/draft-public-page";
+
+        mvc.perform(patch("/projects/" + projectId + "/route-prefix")
+                        .header("Authorization", "Bearer " + owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "revision", project.path("revision").asLong(),
+                                "routePrefix", routePrefix))))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/public/routes/resolve").param("path", routePrefix))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/public/routes/resolve").param("path", routePrefix + "/home"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void projectsCannotClaimReservedPlatformRoutePrefixes() throws Exception {
+        String owner = register();
+        JsonNode project = create(owner, "Projeto de teste", document("Projeto de teste", "draft"));
+        String projectId = project.path("id").asText();
+        long revision = project.path("revision").asLong();
+        List<String> reservedPrefixes = List.of(
+                "/api", "/p", "/public", "/editor", "/preview", "/administracao",
+                "/auth", "/login", "/entrar", "/cadastro", "/esqueci-senha",
+                "/redefinir-senha", "/conta", "/account", "/accounts", "/convite",
+                "/projects", "/projetos", "/themes", "/temas", "/publications",
+                "/publicacoes", "/publication", "/organizations", "/organizacoes", "/orgs",
+                "/institucional", "/ites");
+
+        for (String routePrefix : reservedPrefixes) {
+            mvc.perform(patch("/projects/" + projectId + "/route-prefix")
+                            .header("Authorization", "Bearer " + owner)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "revision", revision,
+                                    "routePrefix", routePrefix))))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void publicationsKeepThreeRecentVersionNumbersAndProtectManagement() throws Exception {
         String owner = register();
         String outsider = register();

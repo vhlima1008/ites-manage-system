@@ -17,12 +17,12 @@ A plataforma está organizada em `web/`, `server/` e `database/`. O portal públ
 
 ## Estado de validação registrado
 
-A última execução validada nesta revisão passou no frontend (50 testes), backend (47 testes), Compose smoke, recriação de contêineres com retenção do volume e percurso do schema operacional V30 em PostgreSQL descartável. Um Compose isolado também confirmou que o Flyway usa a role de migração e que runtime não pode executar DDL. A pipeline remota exige abrir um pull request para `main`; ainda são necessários testes de navegador ponta a ponta e validação em VPS/Dokploy com os segredos e domínio do ambiente real.
+Nesta revisão, a suíte frontend passou com 50 testes, lint e build; a suíte completa do backend passou com 49 testes em cópia temporária e o Flyway aplicou V31. O percurso de inspeção V1–V31 passou em PostgreSQL descartável; evidências: [schema V31](database/evidence/product-schema-validation-postgresql16-v31.md). O Compose smoke, a persistência após recriação de contêineres e a separação de roles haviam passado na validação anterior. A pipeline remota exige abrir um pull request para `main`; ainda são necessários testes de navegador ponta a ponta e validação em VPS/Dokploy com os segredos e domínio do ambiente real.
 
 ## Pendências
 
 - Executar a pipeline no GitHub e configurar a proteção da branch com o job agregado obrigatório.
-- Obter aceite acadêmico para as exceções semânticas do modelo de coursework; a documentação já distingue o modelo acadêmico do schema operacional V30.
+- Obter aceite acadêmico para as exceções semânticas do modelo de coursework; a documentação já distingue o modelo acadêmico do schema operacional.
 - Aplicar o provisionador de credenciais ao volume de produção, após backup, antes da atualização da aplicação.
 - Validar acessibilidade, navegação ponta a ponta e persistência em recriação no ambiente de implantação.
 - Configurar e-mail, domínio, TLS, backups e recuperação no ambiente Dokploy.
