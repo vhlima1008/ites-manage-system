@@ -10,7 +10,8 @@
     "description",
     "button",
     "alignment",
-    "appearance"
+    "appearance",
+    "formPurpose"
   ],
   "export": {
     "componentName": "FormClassicBlock",
@@ -28,7 +29,8 @@
     "description": "Conteúdo de exemplo em português, pronto para adaptar à sua marca e às necessidades da sua equipe.",
     "button": "Enviar",
     "href": "#contact",
-    "eyebrow": "Destaque"
+    "eyebrow": "Destaque",
+    "formPurpose": "contact"
   },
   "categoryName": "Formulários",
   "order": 26

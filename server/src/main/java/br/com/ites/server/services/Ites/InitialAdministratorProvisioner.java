@@ -2,7 +2,7 @@ package br.com.ites.server.services.Ites;
 
 import br.com.ites.server.models.User.UserEntity;
 import br.com.ites.server.repositories.User.UserRepository;
-import br.com.ites.server.services.User.Auth.SignupService;
+import br.com.ites.server.services.User.Auth.AccountProvisioningService;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,14 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class InitialAdministratorProvisioner implements ApplicationRunner {
     private final String email;
     private final String password;
-    private final SignupService accounts;
+    private final AccountProvisioningService accounts;
     private final UserRepository users;
     private final JdbcTemplate jdbc;
 
     public InitialAdministratorProvisioner(
             @Value("${app.initial-admin.email:}") String email,
             @Value("${app.initial-admin.password:}") String password,
-            SignupService accounts,
+            AccountProvisioningService accounts,
             UserRepository users,
             JdbcTemplate jdbc) {
         this.email = email;

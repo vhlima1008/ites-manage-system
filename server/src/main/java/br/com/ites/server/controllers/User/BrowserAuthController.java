@@ -1,10 +1,8 @@
 package br.com.ites.server.controllers.User;
 
-import br.com.ites.server.services.User.Auth.AccountService;
 import br.com.ites.server.services.User.Auth.AuthProblem;
 import br.com.ites.server.services.User.Auth.AuthService;
 import br.com.ites.server.services.User.Auth.PasswordResetService;
-import br.com.ites.server.services.User.Auth.SignupService;
 import br.com.ites.server.utils.dtos.User.AuthRequests;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,23 +30,17 @@ public class BrowserAuthController {
     public record LogoutResponse(boolean nextAccount) {}
 
     private final AuthService auth;
-    private final SignupService signup;
     private final PasswordResetService reset;
-    private final AccountService account;
     private final BrowserSessions browser;
     private final Set<String> allowedOrigins;
 
     public BrowserAuthController(
             AuthService auth,
-            SignupService signup,
             PasswordResetService reset,
-            AccountService account,
             BrowserSessions browser,
             @Value("${auth.browser.allowed-origins}") String origins) {
         this.auth = auth;
-        this.signup = signup;
         this.reset = reset;
-        this.account = account;
         this.browser = browser;
         this.allowedOrigins =
                 Arrays.stream(origins.split(","))
@@ -60,62 +52,9 @@ public class BrowserAuthController {
     @PostMapping("/register")
     public void oldRegister() {
         throw new AuthProblem(
-                HttpStatus.GONE, "SIGNUP_MOVED", "Use o cadastro com confirmação por e-mail.");
-    }
-
-    @PostMapping("/signup/start")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SignupService.LinkSent signupStart(
-            @RequestHeader(value = "Origin", required = false) String origin,
-            @Valid @RequestBody AuthRequests.EmailAddress request,
-            HttpServletRequest http) {
-        checkOrigin(origin);
-        return signup.start(request.email(), AuthHttp.client(http), false);
-    }
-
-    @PostMapping("/signup/resend")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SignupService.LinkSent signupResend(
-            @RequestHeader(value = "Origin", required = false) String origin,
-            @Valid @RequestBody AuthRequests.EmailAddress request,
-            HttpServletRequest http) {
-        checkOrigin(origin);
-        return signup.start(request.email(), AuthHttp.client(http), true);
-    }
-
-    @PostMapping("/signup/verify")
-    public java.util.Map<String, String> signupVerify(
-            @RequestHeader(value = "Origin", required = false) String origin,
-            @Valid @RequestBody AuthRequests.Token request,
-            HttpServletRequest http) {
-        checkOrigin(origin);
-        return java.util.Map.of("email", signup.verify(request.token(), AuthHttp.client(http)));
-    }
-
-    @PostMapping("/signup/complete")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AccessResponse signupComplete(
-            @RequestHeader(value = "Origin", required = false) String origin,
-            @Valid @RequestBody AuthRequests.SignupComplete request,
-            HttpServletRequest http,
-            HttpServletResponse response) {
-        checkOrigin(origin);
-        BrowserSessions.Slots slots = browser.read(http);
-        try {
-            AuthService.TokenPair pair =
-                    signup.complete(
-                            request.token(),
-                            request.firstName(),
-                            request.lastName(),
-                            request.password(),
-                            request.acceptTerms(),
-                            AuthHttp.client(http),
-                            slots::ensureRoom);
-            slots.store(pair);
-            return access(pair);
-        } finally {
-            slots.write(response);
-        }
+                HttpStatus.GONE,
+                "SIGNUP_DISABLED",
+                "A criação de contas é feita pela equipe administradora.");
     }
 
     @PostMapping("/login")

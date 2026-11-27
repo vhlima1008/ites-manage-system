@@ -11,10 +11,35 @@ type Demand = {
   description: string
   status: string
   urgency: string
-  first_name: string
-  last_name: string
+  capacity: string
+  capacity_other: string | null
+  requester_name: string
+  requester_email: string | null
+  public_answers: string | null
   organization_name: string | null
   review_notes: string | null
+}
+
+type IntakeAnswer = { label: string; value: string }
+
+function intakeAnswers(serialized: string | null): IntakeAnswer[] {
+  if (!serialized) return []
+  try {
+    const parsed: unknown = JSON.parse(serialized)
+    return Array.isArray(parsed) ? parsed.filter((answer): answer is IntakeAnswer =>
+      answer !== null && typeof answer === "object"
+      && "label" in answer && typeof answer.label === "string"
+      && "value" in answer && typeof answer.value === "string") : []
+  } catch {
+    return []
+  }
+}
+
+const capacities: Record<string, string> = {
+  GROUP: "Representante de grupo ou coletivo",
+  FORUM: "Integrante de fórum",
+  PARTNER: "Instituição parceira",
+  OTHER: "Outra",
 }
 
 const statuses = ["", "Pendente", "Aceita para atendimento", "Em atendimento", "Concluída", "Recusada", "Cancelada"]
@@ -152,7 +177,9 @@ export default function AdminDemandsPage() {
         </section>
       ) : null}
 
-      {visibleDemands.map((demand) => (
+      {visibleDemands.map((demand) => {
+        const answers = intakeAnswers(demand.public_answers)
+        return (
         <article className="ites-card" key={demand.id}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
@@ -162,11 +189,14 @@ export default function AdminDemandsPage() {
               </div>
               <p className="mt-2 whitespace-pre-wrap">{demand.description}</p>
               <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                <div><dt className="text-muted-foreground">Solicitante</dt><dd>{demand.first_name} {demand.last_name}</dd></div>
+                <div><dt className="text-muted-foreground">Solicitante</dt><dd>{demand.requester_name}</dd></div>
+                {demand.requester_email ? <div><dt className="text-muted-foreground">E-mail</dt><dd><a className="underline underline-offset-4" href={`mailto:${demand.requester_email}`}>{demand.requester_email}</a></dd></div> : null}
                 <div><dt className="text-muted-foreground">Organização</dt><dd>{demand.organization_name || "Não informada"}</dd></div>
+                <div><dt className="text-muted-foreground">Condição</dt><dd>{capacities[demand.capacity] ?? demand.capacity}{demand.capacity === "OTHER" && demand.capacity_other ? ` — ${demand.capacity_other}` : ""}</dd></div>
                 <div><dt className="text-muted-foreground">Urgência</dt><dd>{({ LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta" } as Record<string, string>)[demand.urgency] ?? demand.urgency}</dd></div>
                 <div><dt className="text-muted-foreground">Serviço solicitado</dt><dd>{demand.service}</dd></div>
               </dl>
+              {answers.length ? <dl className="mt-4 grid gap-2 border-t pt-4 text-sm">{answers.map((answer, index) => <div key={`${answer.label}-${index}`}><dt className="text-muted-foreground">{answer.label}</dt><dd className="whitespace-pre-wrap">{answer.value}</dd></div>)}</dl> : null}
               {demand.review_notes ? <p className="mt-3 text-sm"><strong>Classificação:</strong> {demand.review_notes}</p> : null}
             </div>
             <Button variant="outline" className="shrink-0" onClick={() => setSelected(selected === demand.id ? null : demand.id)}>
@@ -196,7 +226,8 @@ export default function AdminDemandsPage() {
             </div>
           ) : null}
         </article>
-      ))}
+        )
+      })}
     </ItesWorkAreaLayout>
   )
 }

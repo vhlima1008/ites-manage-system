@@ -29,8 +29,7 @@
       { "id": "terms", "title": "Link 11", "description": "Conteúdo de exemplo em português, pensado para ser facilmente personalizado.", "href": "#", "value": "nav", "features": ["resources", "book"] },
       { "id": "pricing", "title": "Link 12", "description": "", "href": "#", "value": "nav", "features": [] },
       { "id": "blog-link", "title": "Link 13", "description": "", "href": "#", "value": "nav", "features": [] },
-      { "id": "login", "title": "Link 14", "description": "", "href": "#", "value": "login", "features": [] },
-      { "id": "signup", "title": "Link 15", "description": "", "href": "#", "value": "signup", "features": [] }
+      { "id": "login", "title": "Entrar", "description": "", "href": "/entrar", "value": "login", "features": [] }
     ]
   },
   "editableProperties": ["title", "logoHref", "imageUrl", "imageAlt", "showThemeToggle", "items"],

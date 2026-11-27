@@ -20,6 +20,7 @@ import br.com.ites.server.models.Organization.OrganizationFeature;
 import br.com.ites.server.utils.pagination.PageRequest;
 import br.com.ites.server.utils.pagination.PageResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -87,6 +88,7 @@ public class PublicationService {
     public enum ReviewOperation { PUBLISH, RESTORE }
     public record ReviewDecision(boolean approved) {}
     public record ReviewPreview(long projectRevision, JsonNode document) {}
+    private record RouteSnapshot(UUID projectRevisionId, String routePrefix) {}
 
     @Transactional
     public Publication publish(UUID ownerId, UUID selectedOrganizationId, UUID projectId, UUID reviewRequestId) {
@@ -131,11 +133,13 @@ public class PublicationService {
                         WHERE p.id = ? AND v.project_revision = ?
                           AND v.document = ?::jsonb AND v.route_blueprint = ?::jsonb
                           AND v.form_references = ?::jsonb
+                          AND v.route_prefix IS NOT DISTINCT FROM ?
                     )
                     """, Boolean.class, publicationId, draftRevision.revision(),
-                    draftRevision.documentJson(), draftRevision.routeBlueprintJson(), formReferences.toString());
+                    draftRevision.documentJson(), draftRevision.routeBlueprintJson(), formReferences.toString(),
+                    project.getRoutePrefix());
             if (Boolean.TRUE.equals(sameSnapshot)) {
-                db.update("UPDATE publications SET active = true WHERE id = ?", publicationId);
+                activatePublication(projectId, publicationId, project.getRoutePrefix());
                 auditEvents.append(organizationId, ownerId, "PUBLICATION_PUBLISHED", "PUBLICATION", publicationId);
                 return findPublication(organizationId, projectId);
             }
@@ -146,14 +150,46 @@ public class PublicationService {
         db.update("""
                 INSERT INTO publication_versions
                     (id, publication_id, project_id, version_number, document, route_blueprint,
-                     project_revision, project_revision_id, form_references)
-                VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?::jsonb)
+                     project_revision, project_revision_id, form_references, route_prefix)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?::jsonb, ?)
                 """, UUID.randomUUID(), publicationId, projectId, version, draftRevision.documentJson(),
-                draftRevision.routeBlueprintJson(), draftRevision.revision(), draftRevision.id(), formReferences.toString());
-        db.update("UPDATE publications SET current_version = ?, active = true WHERE id = ?", version, publicationId);
+                draftRevision.routeBlueprintJson(), draftRevision.revision(), draftRevision.id(),
+                formReferences.toString(), project.getRoutePrefix());
+        activatePublicationVersion(projectId, publicationId, version, project.getRoutePrefix());
         purgePublicationHistory(publicationId, version - 2);
         auditEvents.append(organizationId, ownerId, "PUBLICATION_PUBLISHED", "PUBLICATION", publicationId);
         return findPublication(organizationId, projectId);
+    }
+
+    private void lockPublishedRoutePrefix(UUID projectId, String routePrefix) {
+        if (routePrefix != null) {
+            projects.lockRoutePrefix(routePrefix);
+            if (projects.routePrefixInUseByAnotherProject(routePrefix, projectId))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Este prefixo já está em uso por outro projeto");
+        }
+    }
+
+    private void activatePublication(UUID projectId, UUID publicationId, String routePrefix) {
+        lockPublishedRoutePrefix(projectId, routePrefix);
+        try {
+            db.update("UPDATE publications SET route_prefix = ?, active = true WHERE id = ?",
+                    routePrefix, publicationId);
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Este prefixo já está em uso por outro projeto");
+        }
+    }
+
+    private void activatePublicationVersion(UUID projectId, UUID publicationId, int version, String routePrefix) {
+        lockPublishedRoutePrefix(projectId, routePrefix);
+        try {
+            db.update("UPDATE publications SET current_version = ?, route_prefix = ?, active = true WHERE id = ?",
+                    version, routePrefix, publicationId);
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Este prefixo já está em uso por outro projeto");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -184,9 +220,19 @@ public class PublicationService {
     public Publication setActive(UUID ownerId, UUID selectedOrganizationId, UUID projectId, boolean active) {
         UUID organizationId = organizationId(ownerId, selectedOrganizationId);
         requireProject(ownerId, organizationId, projectId, PermissionAction.PUBLICATION_MANAGE);
-        int changed = db.update("UPDATE publications p SET active = ? FROM projects pr WHERE p.project_id = pr.id AND p.project_id = ? AND pr.organization_id = ?", active, projectId, organizationId);
-        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        UUID publicationId = db.queryForObject("SELECT id FROM publications WHERE project_id = ?", UUID.class, projectId);
+        List<UUID> locked = db.query("SELECT publication.id FROM publications publication JOIN projects project ON project.id = publication.project_id WHERE publication.project_id = ? AND project.organization_id = ? FOR UPDATE OF publication",
+                (rs, row) -> rs.getObject(1, UUID.class), projectId, organizationId);
+        if (locked.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        UUID publicationId = locked.getFirst();
+        if (active) {
+            String routePrefix = db.query("SELECT COALESCE(route_prefix, '') FROM publication_versions WHERE publication_id = ? AND version_number = (SELECT current_version FROM publications WHERE id = ?)",
+                    (rs, row) -> rs.getString(1), publicationId, publicationId).stream().findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            if (routePrefix.isBlank()) routePrefix = null;
+            activatePublication(projectId, publicationId, routePrefix);
+        } else {
+            db.update("UPDATE publications SET active = false, route_prefix = NULL WHERE id = ?", publicationId);
+        }
         auditEvents.append(organizationId, ownerId, active ? "PUBLICATION_ACTIVATED" : "PUBLICATION_DEACTIVATED",
                 "PUBLICATION", publicationId);
         return findPublication(organizationId, projectId);
@@ -203,16 +249,17 @@ public class PublicationService {
         UUID id = locked.getFirst();
         Publication publication = findPublication(organizationId, projectId);
         if (version == publication.currentVersion()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Versão já está ativa");
-        List<UUID> snapshots = db.query("SELECT v.project_revision_id FROM publication_versions v JOIN publications p ON p.id = v.publication_id WHERE p.project_id = ? AND v.version_number = ? AND (v.expires_at IS NULL OR v.expires_at > now())",
-                (rs, row) -> rs.getObject(1, UUID.class), projectId, version);
+        List<RouteSnapshot> snapshots = db.query("SELECT v.project_revision_id, v.route_prefix FROM publication_versions v JOIN publications p ON p.id = v.publication_id WHERE p.project_id = ? AND v.version_number = ? AND (v.expires_at IS NULL OR v.expires_at > now())",
+                (rs, row) -> new RouteSnapshot(rs.getObject(1, UUID.class), rs.getString(2)), projectId, version);
         if (snapshots.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         consumeApprovedReview(ownerId, organizationId, projectId, reviewRequestId,
-                snapshots.getFirst(), ReviewOperation.RESTORE, version);
+                snapshots.getFirst().projectRevisionId(), ReviewOperation.RESTORE, version);
         int next = publication.currentVersion() + 1;
         db.update("UPDATE publication_versions SET expires_at = now() + interval '30 days' WHERE publication_id = ? AND version_number = ?", id, publication.currentVersion());
-        db.update("INSERT INTO publication_versions(id, publication_id, project_id, version_number, document, route_blueprint, project_revision, project_revision_id, expires_at, form_references) SELECT ?, publication_id, project_id, ?, document, route_blueprint, project_revision, project_revision_id, NULL, form_references FROM publication_versions WHERE publication_id = ? AND version_number = ?",
+        String routePrefix = snapshots.getFirst().routePrefix();
+        db.update("INSERT INTO publication_versions(id, publication_id, project_id, version_number, document, route_blueprint, project_revision, project_revision_id, expires_at, form_references, route_prefix) SELECT ?, publication_id, project_id, ?, document, route_blueprint, project_revision, project_revision_id, NULL, form_references, route_prefix FROM publication_versions WHERE publication_id = ? AND version_number = ?",
                 UUID.randomUUID(), next, id, version);
-        db.update("UPDATE publications SET current_version = ?, active = true WHERE id = ?", next, id);
+        activatePublicationVersion(projectId, id, next, routePrefix);
         purgePublicationHistory(id, next - 2);
         auditEvents.append(organizationId, ownerId, "PUBLICATION_RESTORED", "PUBLICATION", id);
         return findPublication(organizationId, projectId);

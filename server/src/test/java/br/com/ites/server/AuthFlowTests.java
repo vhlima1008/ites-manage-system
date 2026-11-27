@@ -34,25 +34,42 @@ class AuthFlowTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired RecordingMailGateway.Inbox inbox;
+    @Autowired br.com.ites.server.services.User.Auth.AccountProvisioningService accounts;
+    @Autowired br.com.ites.server.services.User.Auth.AuthService auth;
     @Autowired org.springframework.security.oauth2.jwt.JwtDecoder decoder;
     @Autowired javax.crypto.SecretKey key;
     @Autowired br.com.ites.server.services.User.Auth.SessionService sessions;
 
     @Test
-    void signupRequiresMailAndSingleUseToken() throws Exception {
+    void accountCreationIsInternalAndPublicSignupIsUnavailable() throws Exception {
         String email = email();
-        String token = start(email);
         mvc.perform(
-                        post("/auth/signup/verify")
+                        post("/auth/signup/start")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(json.writeValueAsString(Map.of("token", token))))
-                .andExpect(status().isOk());
+                                .content(json.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isUnauthorized());
         mvc.perform(
-                        post("/auth/signup/complete")
+                        post("/auth/browser/signup/start")
+                                .header("Origin", "http://localhost:5173")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(complete(token, "weak", true)))
-                .andExpect(status().isUnprocessableEntity());
-        JsonNode created = signupComplete(token);
+                                .content(json.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/register")).andExpect(status().isGone());
+        mvc.perform(post("/auth/browser/register").header("Origin", "http://localhost:5173"))
+                .andExpect(status().isGone());
+        mvc.perform(
+                        post("/ites/users")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        json.writeValueAsString(
+                                                Map.of(
+                                                        "firstName", "Pessoa",
+                                                        "lastName", "Teste",
+                                                        "email", email,
+                                                        "password", "StrongPass1!"))))
+                .andExpect(status().isUnauthorized());
+
+        JsonNode created = provision(email);
         var raw =
                 org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withSecretKey(key)
                         .build()
@@ -82,17 +99,12 @@ class AuthFlowTests {
         assertEquals("Ada", profile.get("firstName").asText());
         assertEquals("Lovelace", profile.get("lastName").asText());
         assertEquals(raw.getSubject(), profile.get("id").asText());
-        mvc.perform(
-                        post("/auth/signup/complete")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(complete(token, "StrongPass1!", true)))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
     void refreshReplayRevokesSessionAndAccessToken() throws Exception {
         String email = email();
-        signupComplete(start(email));
+        provision(email);
         JsonNode login =
                 body(
                         mvc.perform(
@@ -143,7 +155,7 @@ class AuthFlowTests {
     @Test
     void passwordResetRevokesOldSession() throws Exception {
         String email = email();
-        JsonNode first = signupComplete(start(email));
+        JsonNode first = provision(email);
         mvc.perform(
                         post("/auth/password/forgot")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +187,7 @@ class AuthFlowTests {
     @Test
     void twoFactorChallengesLoginAndRecoveryCodeIsSingleUse() throws Exception {
         String email = email();
-        JsonNode first = signupComplete(start(email));
+        JsonNode first = provision(email);
         JsonNode setup =
                 body(
                         mvc.perform(
@@ -262,7 +274,7 @@ class AuthFlowTests {
     @Test
     void emailChangeAndAccountDeletionInvalidateAccess() throws Exception {
         String email = email();
-        JsonNode first = signupComplete(start(email));
+        JsonNode first = provision(email);
         String nextEmail = email();
         mvc.perform(
                         post("/auth/account/email")
@@ -326,20 +338,21 @@ class AuthFlowTests {
 
     @Test
     void browserRefreshUsesHttpOnlyCookieAndChecksOrigin() throws Exception {
-        String token = start(email());
+        String email = email();
+        provision(email);
         mvc.perform(
-                        post("/auth/browser/signup/complete")
+                        post("/auth/browser/login")
                                 .header("Origin", "https://evil.example")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(complete(token, "StrongPass1!", true)))
+                                .content(loginRequest(email)))
                 .andExpect(status().isForbidden());
         var response =
                 mvc.perform(
-                                post("/auth/browser/signup/complete")
+                                post("/auth/browser/login")
                                         .header("Origin", "http://localhost:5173")
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(complete(token, "StrongPass1!", true)))
-                        .andExpect(status().isCreated())
+                                        .content(loginRequest(email)))
+                        .andExpect(status().isOk())
                         .andReturn()
                         .getResponse();
         assertTrue(response.getHeader("Set-Cookie").contains("HttpOnly"));
@@ -380,26 +393,20 @@ class AuthFlowTests {
     }
 
     @Test
-    void browserSignupAndAccountManagementUseCanonicalRoutes() throws Exception {
+    void browserAccountManagementUsesCanonicalRoutes() throws Exception {
         String email = email();
-        mvc.perform(
-                        post("/auth/browser/signup/start")
-                                .header("Origin", "http://localhost:5173")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(json.writeValueAsString(Map.of("email", email))))
-                .andExpect(status().isAccepted());
-        String token = inbox.token(email, "Confirme seu e-mail");
-        var signup =
+        provision(email);
+        var login =
                 mvc.perform(
-                                post("/auth/browser/signup/complete")
+                                post("/auth/browser/login")
                                         .header("Origin", "http://localhost:5173")
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(complete(token, "StrongPass1!", true)))
-                        .andExpect(status().isCreated())
+                                        .content(loginRequest(email)))
+                        .andExpect(status().isOk())
                         .andReturn()
                         .getResponse();
-        String accessToken = body(signup.getContentAsString()).get("accessToken").asText();
-        Cookie refresh = cookie(signup);
+        String accessToken = body(login.getContentAsString()).get("accessToken").asText();
+        Cookie refresh = cookie(login);
         mvc.perform(
                         put("/auth/account/password")
                                 .header("Origin", "http://localhost:5173")
@@ -425,40 +432,13 @@ class AuthFlowTests {
         return "auth-" + UUID.randomUUID() + "@example.com";
     }
 
-    private String start(String email) throws Exception {
-        mvc.perform(
-                        post("/auth/signup/start")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(json.writeValueAsString(Map.of("email", email))))
-                .andExpect(status().isAccepted());
-        return inbox.token(email, "Confirme seu e-mail");
+    private JsonNode provision(String email) {
+        return json.valueToTree(
+                TestAccounts.provision(accounts, auth, email, "Ada", "Lovelace"));
     }
 
-    private JsonNode signupComplete(String token) throws Exception {
-        return body(
-                mvc.perform(
-                                post("/auth/signup/complete")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(complete(token, "StrongPass1!", true)))
-                        .andExpect(status().isCreated())
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString());
-    }
-
-    private String complete(String token, String password, boolean acceptTerms) {
-        return json.writeValueAsString(
-                Map.of(
-                        "token",
-                        token,
-                        "firstName",
-                        "Ada",
-                        "lastName",
-                        "Lovelace",
-                        "password",
-                        password,
-                        "acceptTerms",
-                        acceptTerms));
+    private String loginRequest(String email) {
+        return json.writeValueAsString(Map.of("email", email, "password", "StrongPass1!"));
     }
 
     private JsonNode body(String value) {

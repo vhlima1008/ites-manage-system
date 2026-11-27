@@ -77,13 +77,17 @@ export default function BuilderPage() {
     document,
     dispatch,
     adoptTemplateRegions,
+    configureRoutePrefix,
     saveError,
     saveStatus,
+    saveProject,
     project,
     loading,
     loadFailed,
     conflict,
     loadServerVersion,
+    recoveryAvailable,
+    restoreLocalRecovery,
     undo,
     redo,
     canUndo,
@@ -476,7 +480,11 @@ export default function BuilderPage() {
           header={
             <BuilderHeader
               document={document}
+              projectId={project?.id}
               siteRole={project?.siteRole}
+              routePrefix={project?.routePrefix}
+              routePrefixConfigured={project?.routePrefixConfigured}
+              onConfigureRoutePrefix={configureRoutePrefix}
               page={page}
               dispatch={dispatch}
               preview={preview}
@@ -499,6 +507,8 @@ export default function BuilderPage() {
               persisted={!!project}
               projectRevision={project?.revision}
               saveStatus={saveStatus}
+              onSave={saveProject}
+              conflict={conflict}
               onRestored={loadServerVersion}
             />
           }
@@ -567,13 +577,14 @@ export default function BuilderPage() {
                     footer={document.footer}
                     document={document}
                     projectId="preview"
+                    routePrefix={project?.routePrefix}
                     themeStyle={projectThemeStyle}
                   />
                 </div>
               ) : (
                 <>
                 {document.navbar && <ProjectNavbarEditor
-                  block={{ ...document.navbar, props: resolveNavbarProps(document.navbar, document, project?.id) }}
+                  block={{ ...document.navbar, props: resolveNavbarProps(document.navbar, document, project?.id, "", project?.routePrefix) }}
                   dispatch={dispatch}
                   onEdit={editBlock}
                   selected={document.navbar.id === selectedId}
@@ -650,7 +661,7 @@ export default function BuilderPage() {
           setConfirm={setConfirm}
         />
 
-        {(notice || saveError) && (
+        {(notice || saveError || recoveryAvailable) && (
           <Alert
             role={saveError ? "alert" : "status"}
             aria-live={saveError ? "assertive" : "polite"}
@@ -660,7 +671,20 @@ export default function BuilderPage() {
             {saveError && (
               <AlertTitle>Não foi possível salvar as alterações</AlertTitle>
             )}
-            <AlertDescription>{saveError || notice}</AlertDescription>
+            {recoveryAvailable && !saveError && !notice && <AlertTitle>Há um rascunho local disponível</AlertTitle>}
+            <AlertDescription>{saveError || notice || "Uma cópia local foi preservada após o conflito. Você pode recuperá-la ou manter a versão do servidor."}</AlertDescription>
+            {recoveryAvailable && (
+              <Button
+                type="button"
+                variant="link"
+                className="mt-2"
+                onClick={() => {
+                  if (restoreLocalRecovery()) setNotice("Rascunho local recuperado. Use Salvar para enviá-lo ao servidor.")
+                }}
+              >
+                Recuperar rascunho local
+              </Button>
+            )}
             {conflict && (
               <Button
                 type="button"

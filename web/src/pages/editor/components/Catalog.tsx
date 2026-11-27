@@ -95,11 +95,14 @@ const isPortfolioDefinition = (definition: Definition) =>
   definition.category.startsWith("portfolio-") ||
   definition.name.startsWith("Portfólio —")
 
-const catalogDefinitions = registry.filter((definition) => !isPortfolioDefinition(definition))
+const isCatalogAvailable = (definition: Definition) =>
+  !isPortfolioDefinition(definition) && definition.id !== "register-classic"
+
+const catalogDefinitions = registry.filter(isCatalogAvailable)
 const catalogBlocksByGroup = new Map(
   [...blocksByGroup].map(([group, definitions]) => [
     group,
-    definitions.filter((definition) => !isPortfolioDefinition(definition)),
+    definitions.filter(isCatalogAvailable),
   ]),
 )
 const catalogCategories = categories.filter(

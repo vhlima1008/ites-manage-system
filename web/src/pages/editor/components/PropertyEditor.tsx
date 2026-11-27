@@ -25,7 +25,7 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion"
 import { definitions } from "@/utils/blocks"
-import { defaultFormFields } from "@/utils/blocks/shared/FormFields"
+import { defaultFormFields, demandIntakeFieldIds, demandIntakeFormFields } from "@/utils/blocks/shared/FormFields"
 import { editableItems } from "@/utils/blocks/item-schemas"
 import { propertyFields } from "../lib/properties"
 import {
@@ -59,7 +59,10 @@ export function PropertyEditor({
     dispatch({ type: "update", id: block.id, props })
   const itemSchema = editableItems[definition.category]
   const items = block.props.items ?? []
-  const formFields = block.props.formFields ?? defaultFormFields[block.definitionId]
+  const isDemandIntake = block.props.formPurpose === "demand-intake"
+  const formFields = block.props.formFields ?? (isDemandIntake ? demandIntakeFormFields : defaultFormFields[block.definitionId])
+  const fixedFormFields = isDemandIntake ? formFields?.filter((field) => demandIntakeFieldIds.has(field.id)) ?? [] : []
+  const configurableFormFields = isDemandIntake ? formFields?.filter((field) => !demandIntakeFieldIds.has(field.id)) ?? [] : formFields
   const hasDisplayControls = fields.includes("showThemeToggle") || fields.includes("alignment") || fields.includes("appearance") || definition.id === "navbar-dock" || definition.category === "navbar" && fields.includes("button")
   const changeField = (id: string, patch: Partial<FormField>) => update({ formFields: formFields.map((field) => field.id === id ? { ...field, ...patch } : field) })
   function updateItem(id: string, patch: Partial<ContentItem>) {
@@ -519,20 +522,52 @@ export function PropertyEditor({
           </Field>
         )}
         </section>}
+        {definition.id === "form-classic" && <Field>
+          <FieldLabel>Finalidade do formulário</FieldLabel>
+          <Select
+            value={isDemandIntake ? "demand-intake" : "contact"}
+            onValueChange={(value) => {
+              if (value !== "contact" && value !== "demand-intake") return
+              const current = formFields ?? defaultFormFields["form-classic"]
+              const additional = current.filter((field) => !demandIntakeFieldIds.has(field.id))
+              if (value === "demand-intake") {
+                update({ formPurpose: value, formFields: [...demandIntakeFormFields.map((field) => ({ ...field, options: field.options?.map((option) => ({ ...option })) })), ...additional] })
+              } else {
+                const contactFields = defaultFormFields["form-classic"].map((field) => {
+                  const previous = current.find((item) => item.id === field.id)
+                  return { ...field, ...(previous ? { label: previous.label } : {}) }
+                })
+                update({ formPurpose: value, formFields: [...contactFields, ...additional] })
+              }
+            }}
+            className="w-full"
+          >
+            <SelectTrigger aria-label="Finalidade do formulário"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="contact">Contato geral</SelectItem>
+              <SelectItem value="demand-intake">Cadastro de demanda</SelectItem>
+            </SelectContent>
+          </Select>
+          <FieldDescription>{isDemandIntake
+            ? "O envio cria uma demanda na fila interna. Nome, e-mail e dados da solicitação são campos obrigatórios."
+            : "As respostas ficam disponíveis na área interna de respostas da publicação."}</FieldDescription>
+        </Field>}
         {formFields && <section className="rounded-xl border border-border bg-muted/20 p-4 sm:p-5">
           <div className="mb-4">
             <h4 className="text-sm font-semibold text-foreground">Campos do formulário</h4>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Defina até 20 campos. Os identificadores permanecem estáveis para preservar as respostas.</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{isDemandIntake
+              ? "Os dados necessários para registrar a demanda são fixos. Você pode adicionar até 13 perguntas extras."
+              : "Defina até 20 campos. Os identificadores permanecem estáveis para preservar as respostas."}</p>
           </div>
           <Accordion>
-            {formFields.map((field, index) => <AccordionItem value={field.id} key={field.id}>
+            {configurableFormFields?.map((field, index) => <AccordionItem value={field.id} key={field.id}>
               <AccordionTrigger>{index + 1}. {field.label}</AccordionTrigger>
               <AccordionContent><FieldGroup>
                 <Field><FieldLabel htmlFor={`${prefix}-${field.id}-label`}>Rótulo</FieldLabel><Input id={`${prefix}-${field.id}-label`} value={field.label} maxLength={100} onChange={(event) => changeField(field.id, { label: event.target.value })} /></Field>
                 <Field><FieldLabel>Tipo</FieldLabel><Select value={field.type} onValueChange={(value) => { const type = value as FormField["type"]; changeField(field.id, { type, options: type === "select" ? field.options?.length ? field.options : [{ id: "option_1", label: "Opção 1" }] : undefined }) }} className="w-full"><SelectTrigger aria-label={`Tipo do campo ${field.label}`} className="h-9"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="text">Texto curto</SelectItem><SelectItem value="email">E-mail</SelectItem><SelectItem value="textarea">Texto longo</SelectItem><SelectItem value="number">Número</SelectItem><SelectItem value="select">Seleção</SelectItem></SelectContent></Select></Field>
                 <Checkbox checked={field.required} onCheckedChange={(required) => changeField(field.id, { required })} label="Obrigatório" className="text-sm" />
                 {field.type === "select" && <Field><FieldLabel>Opções</FieldLabel>{field.options?.map((option) => <div key={option.id} className="flex gap-2"><Input aria-label={`Rótulo da opção ${option.id}`} value={option.label} maxLength={100} onChange={(event) => changeField(field.id, { options: field.options?.map((item) => item.id === option.id ? { ...item, label: event.target.value } : item) })} /><Button type="button" variant="outline" size="sm" disabled={(field.options?.length ?? 0) <= 1} onClick={() => changeField(field.id, { options: field.options?.filter((item) => item.id !== option.id) })}>Remover</Button></div>)}<Button type="button" variant="outline" size="sm" disabled={(field.options?.length ?? 0) >= 30} onClick={() => changeField(field.id, { options: [...(field.options ?? []), { id: `option_${uid().replaceAll("-", "")}`, label: "Nova opção" }] })}>Adicionar opção</Button></Field>}
-                <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => { const next = [...formFields]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update({ formFields: next }) }}>Subir</Button><Button type="button" variant="outline" size="sm" disabled={index === formFields.length - 1} onClick={() => { const next = [...formFields]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; update({ formFields: next }) }}>Descer</Button><Button type="button" variant="outline" size="sm" disabled={formFields.length <= 1} onClick={() => update({ formFields: formFields.filter((item) => item.id !== field.id) })}>Remover campo</Button></div>
+                <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" disabled={index === 0} onClick={() => { const next = [...(configurableFormFields ?? [])]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update({ formFields: [...fixedFormFields, ...next] }) }}>Subir</Button><Button type="button" variant="outline" size="sm" disabled={index === (configurableFormFields?.length ?? 0) - 1} onClick={() => { const next = [...(configurableFormFields ?? [])]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; update({ formFields: [...fixedFormFields, ...next] }) }}>Descer</Button><Button type="button" variant="outline" size="sm" disabled={!isDemandIntake && formFields.length <= 1} onClick={() => update({ formFields: formFields.filter((item) => item.id !== field.id) })}>Remover campo</Button></div>
               </FieldGroup></AccordionContent>
             </AccordionItem>)}
           </Accordion>

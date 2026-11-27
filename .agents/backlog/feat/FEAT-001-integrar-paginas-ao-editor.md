@@ -7,11 +7,11 @@
 
 ## Contexto
 
-A página inicial já usa o projeto raiz do editor. A documentação registra que outras páginas institucionais, telas operacionais e publicação privada ainda não foram integradas ao mesmo modelo.
+A página inicial usa o projeto raiz e o formulário anônimo de demandas está no projeto público `Demandas`. A integração restante é de conteúdo institucional público. Telas de autenticação, solicitações recebidas, decisões e indicadores são internas por decisão de produto e não devem virar páginas públicas do editor. Um modelo de publicação privada também não existe.
 
 ## Escopo
 
-Planejar e migrar as áreas por etapas, preservando rotas de sistema, autorização, titularidade, escopos de organização/projeto e a separação entre rascunho e publicação. Cada etapa deve delimitar quais páginas são realmente editáveis.
+Planejar e migrar somente conteúdo institucional público aprovado, preservando rotas de sistema e a separação entre rascunho e publicação. Manter autenticação e operação em telas internas protegidas. Cada etapa deve definir o contrato de visibilidade e autorização antes de disponibilizar a rota.
 
 ## Critérios de aceite
 

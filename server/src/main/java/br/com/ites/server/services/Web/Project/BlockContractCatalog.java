@@ -70,6 +70,7 @@ public final class BlockContractCatalog {
                 "buttonColor", "buttonTextColor", "accentColor").contains(key)
                 && (!value.isTextual() || !value.asText().matches("#[0-9a-fA-F]{6}"))) throw invalid();
         if (key.equals("buttonTarget") && !Set.of("_self", "_blank").contains(value.asText())) throw invalid();
+        if (key.equals("formPurpose") && !Set.of("contact", "demand-intake").contains(value.asText())) throw invalid();
         if (key.equals("articleLayout") && !Set.of("list", "grid").contains(value.asText())) throw invalid();
         if (key.equals("alignment") && !Set.of("left", "center").contains(value.asText())) throw invalid();
         if (key.equals("appearance") && !Set.of("default", "tinted").contains(value.asText())) throw invalid();

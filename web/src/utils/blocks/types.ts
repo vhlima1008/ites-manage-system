@@ -70,6 +70,7 @@ export interface BlockProps {
   accentColor?: string
   items?: ContentItem[]
   formFields?: FormField[]
+  formPurpose?: "contact" | "demand-intake"
 }
 export const textPropertyKeys = [
   "title",
@@ -128,6 +129,7 @@ const validatedPropertyKeys = new Set<string>([
   "logoHref",
   "showThemeToggle",
   "buttonTarget",
+  "formPurpose",
   "formFields",
 ])
 export function parseBlockProps(
@@ -253,6 +255,10 @@ export function parseBlockProps(
   if (value.buttonTarget !== undefined) {
     if (value.buttonTarget !== "_self" && value.buttonTarget !== "_blank") return null
     props.buttonTarget = value.buttonTarget
+  }
+  if (value.formPurpose !== undefined) {
+    if (value.formPurpose !== "contact" && value.formPurpose !== "demand-intake") return null
+    props.formPurpose = value.formPurpose
   }
   if (value.formFields !== undefined) {
     if (!Array.isArray(value.formFields) || value.formFields.length < 1 || value.formFields.length > 20) return null

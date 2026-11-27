@@ -101,17 +101,33 @@ public class SecurityConfig {
                                                 "/auth/account", "/auth/account/**")
                                         .authenticated()
                                         .requestMatchers(
+                                                HttpMethod.POST,
                                                 "/auth/register",
+                                                "/auth/browser/register",
                                                 "/auth/login",
                                                 "/auth/login/2fa",
                                                 "/auth/refresh",
                                                 "/auth/logout",
-                                                "/auth/signup/**",
-                                                "/auth/password/**",
+                                                "/auth/password/forgot",
+                                                "/auth/password/reset/verify",
+                                                "/auth/password/reset",
                                                 "/auth/email/confirm",
-                                                "/auth/browser/**",
+                                                "/auth/browser/login",
+                                                "/auth/browser/login/2fa",
+                                                "/auth/browser/password/forgot",
+                                                "/auth/browser/password/reset",
+                                                "/auth/browser/refresh",
+                                                "/auth/browser/switch",
+                                                "/auth/browser/logout",
+                                                "/auth/browser/logout/all")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/auth/browser/accounts",
+                                                "/organizations/invitations/lookup")
+                                        .permitAll()
+                                        .requestMatchers(
                                                 "/public/**",
-                                                "/organizations/invitations/lookup",
                                                 "/swagger-ui.html",
                                                 "/swagger-ui/**",
                                                 "/v3/api-docs",

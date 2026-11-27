@@ -34,7 +34,13 @@ public class InstitutionalPageController {
 
     @GetMapping
     public List<Map<String,Object>> list() {
-        return jdbc.queryForList("SELECT id,slug,title FROM institutional_pages WHERE slug NOT IN ('painel-demandas','inicio') ORDER BY title");
+        return jdbc.queryForList("""
+                SELECT id,slug,title
+                FROM institutional_pages
+                WHERE published_version_id IS NOT NULL
+                  AND slug NOT IN ('painel-demandas','inicio')
+                ORDER BY title
+                """);
     }
 
     @GetMapping("/{slug}")
@@ -55,7 +61,7 @@ public class InstitutionalPageController {
         List<Map<String,Object>> rows = jdbc.queryForList("""
                 SELECT p.id,p.slug,p.title,v.id AS version_id,v.revision,v.document::text AS document
                 FROM institutional_pages p JOIN institutional_page_versions v ON v.id=p.published_version_id
-                WHERE p.slug=?
+                WHERE p.slug=? AND p.published_version_id IS NOT NULL
                 """,slug);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Página não publicada");
         return rows.getFirst();

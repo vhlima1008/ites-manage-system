@@ -937,7 +937,8 @@
         "description": "Conteúdo de exemplo em português, pronto para adaptar à sua marca e às necessidades da sua equipe.",
         "button": "Enviar",
         "href": "#contact",
-        "eyebrow": "Destaque"
+        "eyebrow": "Destaque",
+        "formPurpose": "contact"
       },
       "editableProperties": [
         "eyebrow",
@@ -945,7 +946,8 @@
         "description",
         "button",
         "alignment",
-        "appearance"
+        "appearance",
+        "formPurpose"
       ]
     },
     {
@@ -3242,18 +3244,10 @@
           },
           {
             "id": "login",
-            "title": "Link 14",
+            "title": "Entrar",
             "description": "",
-            "href": "#",
+            "href": "/entrar",
             "value": "login",
-            "features": []
-          },
-          {
-            "id": "signup",
-            "title": "Link 15",
-            "description": "",
-            "href": "#",
-            "value": "signup",
             "features": []
           }
         ]

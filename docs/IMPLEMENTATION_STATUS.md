@@ -1,6 +1,6 @@
 # Estado de implementação da plataforma ITES
 
-Atualizado em 25/11/2026. Este documento registra a migração da página inicial para o projeto raiz e a revisão responsiva da interface administrativa.
+Atualizado em 27/11/2026. Este estado incorpora rotas públicas de projetos, intake anônimo de demandas, criação de workspaces e salvamento explícito de rascunhos.
 
 ## Arquitetura atual
 
@@ -10,16 +10,20 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 
 ## Funcionalidades disponíveis
 
-- Login, sessão e gestão de conta; cadastro público por e-mail opcional; provisionamento administrativo sem dependência de e-mail.
+- Login, sessão e gestão de conta; a equipe autorizada cria solicitantes na área interna. Cadastro público está desativado.
 - Provisionamento do primeiro administrador por variáveis de ambiente, com e-mail marcado como verificado e sem segundo fator obrigatório.
 - Organizações, membros, papéis e permissões explícitas.
 - Criação, classificação, decisão e acompanhamento de demandas com histórico.
+- Formulário público `/demandas` aceita envios anônimos; consulta, classificação e decisão de demandas exigem autenticação e permissão.
 - Páginas institucionais com versões de rascunho, prévia, publicação e retirada do ar.
 - Landing page inicial importada para o projeto `ITES` com `site_role = ROOT`; o editor principal controla rascunho, prévia e publicação, e `/` lê a versão publicada desse projeto. O documento anterior permanece como origem histórica da importação.
+- O projeto `Demandas` é provisionado e publicado em `/demandas`. Projetos não raiz têm prefixo próprio configurável pelo cabeçalho ou na primeira entrada do editor; o backend impede prefixos reservados ou duplicados.
+- O resolvedor público retorna somente snapshots de publicações ativas. Páginas sem publicação não aparecem para visitantes.
 - O administrador principal publica diretamente o projeto raiz; outros projetos continuam sujeitos à revisão. O projeto raiz é único e não pode ser excluído pela API.
 - Papel `ADMINISTRATOR` recebe os grants cadastrados e grants futuros por trigger da migration V24; a V25 cadastra concessões analíticas e os demais papéis mantêm acesso explícito.
 - A autoridade do administrador é resolvida pelo papel persistido em cada operação de escopo organizacional. O bypass central não depende de JWT/cache e valida que a organização e cada projeto/tema consultados pertencem ao escopo informado. Usuários sem esse papel continuam sujeitos a membership, disponibilidade de módulo e grants explícitos.
-- Administradores autenticados com grants do editor veem **Editar página inicial** no portal; o link abre o projeto `ITES` no editor principal. A rota antiga de edição redireciona para a lista de projetos.
+- A edição da página inicial é feita pelo projeto raiz na área autenticada de projetos; a navegação pública não oferece uma ação separada de edição.
+- O editor grava primeiro no armazenamento local e envia ao servidor por ação explícita de salvar ou `Ctrl/Cmd+S`; o autosave remoto foi removido. Recuperação local e alerta para alterações não salvas protegem rascunhos.
 - Painel privado de demandas com filtros, indicadores, gráficos/tabelas configuráveis e persistência versionada no mesmo modelo de páginas, com grants dedicados.
 - Relatórios individuais com histórico, exportação CSV filtrada e impressão do navegador para salvar como PDF.
 - Respostas de formulários de projetos continuam consultáveis a partir da página da publicação, preservando a versão histórica do esquema e o controle por escopo organizacional/projeto.
@@ -28,6 +32,8 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 
 ## Validações registradas
 
+- Estado desta revisão: `npm run typecheck`, `npm run lint -- --max-warnings=0`, `npm test` (50 testes) e `npm run build` passaram; o build mantém avisos de bundles acima de 500 kB. `./mvnw --batch-mode -o verify` passou com 47 testes. `docker compose config --quiet`, build isolado e smoke do Compose passaram: estado inicial, páginas não publicadas ocultas, raiz e `/demandas` resolvidas, envio anônimo aceito e APIs internas protegidas. O percurso `database/coursework/run_product.sql` também passou em PostgreSQL 16, aplicando V1–V30 e validando 36 tabelas e seis gatilhos. A persistência foi confirmada após recriar os contêineres do projeto de CI isolado; os ambientes descartáveis foram removidos ao final.
+
 - Frontend: `npm run typecheck`, `npm test` (50 testes), `npm run lint` e `npm run build` concluíram com sucesso. O Vite ainda emite um aviso de tamanho para os bundles `blocks` e `export` acima de 500 kB.
 - Backend: `./mvnw clean test -B` executado em contêiner JDK com Docker/Testcontainers: 44 testes, sem falhas. Uma execução adicional de `./mvnw -Dtest=ItesFlowTests,ProjectFlowTests test -B` validou 25 testes, sem falhas, incluindo concessões futuras, filtros autorizados e auditoria de respostas.
 - Migrações V24–V26: aplicadas com sucesso em bancos PostgreSQL 16 limpos nos testes integrados. A sincronização de permissões atuais/futuras, o catálogo analítico e a página privada do painel foram exercitados.
@@ -35,7 +41,7 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 - Fluxo HTTP da edição da página inicial foi originalmente coberto por `ItesFlowTests.institutionalPageRequiresGrantsAndPublishesSavedDocument`, incluindo rascunho, persistência, publicação pública e negação a usuário sem grant. A validação Playwright no Compose também passou: login real, link do editor no portal, adição/remoção/reordenação de blocos, persistência após recarga, isolamento entre rascunho e versão pública, publicação visível na rota `/`, restauração da versão publicada e negação de edição sem sessão. A versão original foi restaurada e sua leitura pública final confirmou HTTP 200 e revisão 13.
 - A tela administrativa `Revisões` foi aberta pelo navegador autenticado e exibiu o estado vazio esperado sem erro de autoridade. A API de caixa de entrada e o endpoint de auditoria responderam HTTP 200 para a conta administrativa. A decisão de uma solicitação pendente foi validada pela suíte integrada, pois a base local não continha solicitações pendentes.
 - Compose: `docker compose config --quiet`, `docker compose build server web` e `docker compose up -d --build` concluíram sem erros. Os três serviços estão saudáveis. A rota pública do portal e a API da página inicial responderam HTTP 200; o painel foi confirmado como privado (rota institucional HTTP 404 e API sem autenticação HTTP 401).
-- Banco do Compose local: Flyway está na versão V27; existe exatamente um projeto `ROOT` chamado `ITES` e a leitura pública reflete sua publicação. O papel `ADMINISTRATOR` possui 17 de 17 permissões cadastradas; a página `inicio` está publicada com sete blocos e o registro do painel privado existe. A verificação não exibiu dados pessoais nem credenciais.
+- Registro histórico do banco local em 19/11: Flyway estava na V27; havia um projeto `ROOT` `ITES`, 17 permissões administrativas e uma página `inicio` publicada com sete blocos. O schema atual é V30.
 - Banco acadêmico: consultas, procedures, functions, triggers, constraints e perfis foram executados em PostgreSQL 16 dedicado; os resultados estão na pasta de evidências do banco.
 
 As validações anteriores desta seção foram realizadas em 18/11/2026; a regressão administrativa e o fluxo de navegador foram executados em 19/11/2026, conforme [evidências](security/admin-and-landing-validation.md). O build do backend no Dockerfile compila e empacota, mas não executa a suíte; os testes foram executados separadamente com Testcontainers. O ambiente de desenvolvimento em `http://localhost:3000` foi atualizado e permaneceu saudável após a recriação.
@@ -60,12 +66,12 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 
 ## Limitações e riscos
 
-1. O conteúdo de notícias, eventos, biblioteca e publicações ainda é parcialmente estático. Apenas a página inicial foi migrada para o projeto raiz; páginas operacionais e publicação privada ainda requerem integração ao editor principal.
+1. O conteúdo legado de notícias, eventos, biblioteca e publicações ainda é parcialmente estático e depende de revisão/conteúdo aprovado para migração. Telas operacionais e de conta permanecem internas por definição. Um modelo geral de publicação privada e grants por página ainda não existe.
 2. A publicação em Dokploy/VPS ainda não foi executada neste ambiente.
 3. As credenciais operacionais do banco ainda precisam ser segregadas das credenciais que aplicam migrações antes de produção.
 4. Os scripts acadêmicos e o diagrama ainda não representam o esquema operacional completo; catálogos semânticos finitos têm exceções de contagem documentadas.
 5. A proteção obrigatória da branch depende de configuração no GitHub e da execução do workflow no remoto.
-6. O cadastro público por link e as notificações dependem de provedor de e-mail; contas criadas pela administração não dependem desse serviço.
+6. Contas são criadas internamente; e-mail transacional e notificações de decisão ainda não estão configurados como fluxo de produto.
 7. O PDF original de requisitos e o modelo institucional não estavam disponíveis no repositório.
 
 ## Próximos passos

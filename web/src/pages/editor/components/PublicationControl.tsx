@@ -119,7 +119,7 @@ export function PublicationControl({ token, projectId, projectRevision, persiste
           <div><h2 className="text-lg font-semibold">{publication ? "Publicar nova versão?" : "Publicar projeto?"}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{publication ? "A versão atual ficará disponível como ponto de recuperação por 30 dias." : "Seu site ficará acessível publicamente pelo link de publicação."}</p>
           </div>
-          {!saved && <p className="text-sm text-amber-600">Aguarde o projeto terminar de salvar antes de publicar.</p>}
+          {!saved && <p className="text-sm text-amber-600">Salve o rascunho antes de publicar.</p>}
           {currentReview?.state === "PENDING" && <p className="text-sm text-muted-foreground">Solicitação de revisão da revisão {currentReview.projectRevision} pendente.</p>}
           {currentReview?.state === "APPROVED" && <p className="text-sm text-success">A revisão {currentReview.projectRevision} foi aprovada.</p>}
           {currentReview?.state === "REJECTED" && <p className="text-sm text-destructive">A solicitação foi rejeitada. Você pode solicitar uma nova revisão.</p>}

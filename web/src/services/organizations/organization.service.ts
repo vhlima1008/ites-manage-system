@@ -3,7 +3,7 @@ import { apiPaths } from "@/services/helpers/api-paths"
 export interface OrganizationMembership {
   id: string
   name: string
-  role: "OWNER" | "MEMBER"
+  role: "OWNER" | "MEMBER" | "ADMINISTRATOR"
   isDefault: boolean
 }
 
@@ -126,6 +126,10 @@ export async function listOrganizations(token: string): Promise<OrganizationMemb
   })
   if (!response.ok) throw new Error("Não foi possível carregar suas organizações.")
   return response.json() as Promise<OrganizationMembership[]>
+}
+
+export async function createOrganizationWorkspace(token: string, name: string): Promise<OrganizationMembership> {
+  return requestOrganization<OrganizationMembership>(token, apiPaths.organizations, "POST", { name })
 }
 
 export async function listOrganizationFeatures(token: string, organizationId: string): Promise<OrganizationFeatureAvailability[]> {

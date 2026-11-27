@@ -99,7 +99,6 @@ export function NavbarMegaMenuBlock({
     (item) => !item.features[0] || !menuItems.some((candidate) => candidate.id === item.features[0]),
   );
   const login = allItems.find((item) => item.value === "login");
-  const signup = allItems.find((item) => item.value === "signup");
 
   const renderAccountAction = (item: ContentItem, variant: "outline" | "default") => (
     <Button
@@ -117,7 +116,7 @@ export function NavbarMegaMenuBlock({
         focusable={false}
         target={{ kind: "item", id: item.id, key: "title" }}
         value={item.title}
-        label={item.value === "login" ? "texto do login" : "texto do cadastro"}
+        label="texto do login"
       />
     </Button>
   );
@@ -211,7 +210,6 @@ export function NavbarMegaMenuBlock({
           <div className="flex gap-2 justify-self-end">
             {p.showThemeToggle ? <Button type="button" variant="ghost" size="icon" aria-label="Alternar tema" onClick={() => window.dispatchEvent(new Event("builder:toggle-theme"))}><Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" /></Button> : null}
             {login ? renderAccountAction(login, "outline") : null}
-            {signup ? renderAccountAction(signup, "default") : null}
           </div>
         </nav>
 
@@ -314,7 +312,6 @@ export function NavbarMegaMenuBlock({
                   <div className="flex flex-col gap-3">
                     {p.showThemeToggle ? <Button type="button" variant="outline" onClick={() => window.dispatchEvent(new Event("builder:toggle-theme"))}><Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" />Alternar tema</Button> : null}
                     {login ? renderAccountAction(login, "outline") : null}
-                    {signup ? renderAccountAction(signup, "default") : null}
                   </div>
                 </div>
               </SheetContent>

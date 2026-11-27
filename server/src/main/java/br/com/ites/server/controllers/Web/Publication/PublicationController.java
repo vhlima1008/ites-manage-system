@@ -20,8 +20,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 
+import tools.jackson.databind.JsonNode;
+
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -203,9 +207,47 @@ public class PublicationController {
 
     @PostMapping("/public/{key}/submissions")
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
-    public void submit(@PathVariable String key, @jakarta.validation.Valid @RequestBody SubmissionRequest request) {
+    public void submit(@PathVariable String key, @RequestBody JsonNode body) {
+        SubmissionRequest request = parseSubmission(body);
         forms.receive(key, request.pageId(), request.blockId(), request.version(),
                 request.formVersionId(), request.fields());
+    }
+
+    private static SubmissionRequest parseSubmission(JsonNode body) {
+        Set<String> allowed = Set.of("pageId", "blockId", "version", "formVersionId", "fields");
+        if (body == null || !body.isObject()) throw invalidSubmission();
+        for (Map.Entry<String, JsonNode> property : body.properties()) {
+            if (!allowed.contains(property.getKey())) throw invalidSubmission();
+        }
+        JsonNode pageId = body.get("pageId");
+        JsonNode blockId = body.get("blockId");
+        JsonNode version = body.get("version");
+        JsonNode fields = body.get("fields");
+        if (pageId == null || !pageId.isTextual() || blockId == null || !blockId.isTextual()
+                || version == null || !version.isIntegralNumber() || !version.canConvertToInt() || !fieldsIsObject(fields))
+            throw invalidSubmission();
+        UUID formVersionId = null;
+        JsonNode requestedFormVersion = body.get("formVersionId");
+        if (requestedFormVersion != null && !requestedFormVersion.isNull()) {
+            if (!requestedFormVersion.isTextual()) throw invalidSubmission();
+            try { formVersionId = UUID.fromString(requestedFormVersion.asText()); }
+            catch (IllegalArgumentException error) { throw invalidSubmission(); }
+        }
+        Map<String, String> values = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> entry : fields.properties()) {
+            JsonNode value = entry.getValue();
+            if (!value.isNull() && !value.isTextual()) throw invalidSubmission();
+            values.put(entry.getKey(), value.isNull() ? null : value.asText());
+        }
+        return new SubmissionRequest(pageId.asText(), blockId.asText(), version.intValue(), formVersionId, values);
+    }
+
+    private static boolean fieldsIsObject(JsonNode fields) {
+        return fields != null && fields.isObject();
+    }
+
+    private static org.springframework.web.server.ResponseStatusException invalidSubmission() {
+        return new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Formulário inválido");
     }
 
     @GetMapping({"/public/{key}", "/public/{key}/**"})

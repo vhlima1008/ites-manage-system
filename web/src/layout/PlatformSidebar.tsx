@@ -55,7 +55,7 @@ const navigationGroups = [
   {
     label: "Operação ITES",
     items: [
-      { id: "demands", label: "Minhas demandas", to: "/demandas", icon: ClipboardList },
+      { id: "demands", label: "Minhas demandas", to: "/conta/demandas", icon: ClipboardList },
       { id: "demand-management", label: "Gestão de demandas", to: "/administracao/demandas", icon: ClipboardCheck, permission: "demands.read" },
       { id: "analytics", label: "Indicadores e respostas", to: "/administracao/indicadores", icon: BarChart3, permission: "analytics.view" },
       { id: "users", label: "Usuários e papéis", to: "/administracao/permissoes", icon: UserCog, permission: "users.manage" },
@@ -115,7 +115,7 @@ export function AppSidebar({
           ? new URLSearchParams(location.search).get("catalog") === "pages"
             ? "templates"
             : "blocks"
-          : location.pathname === "/demandas"
+          : location.pathname === "/conta/demandas"
             ? "demands"
             : location.pathname === "/administracao/demandas"
               ? "demand-management"
@@ -263,7 +263,7 @@ export function AppSidebar({
             className="w-full justify-start"
             render={<Link to={webPaths.auth} />}
           >
-            <LogIn aria-hidden="true" /> Entrar ou criar conta
+            <LogIn aria-hidden="true" /> Entrar
           </Button>
         )}
         {accountError ? (

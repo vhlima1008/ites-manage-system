@@ -30,7 +30,6 @@ export default function LoginPage() {
   const [challenge, setChallenge] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
-  const addingAccount = params.get("addAccount") === "1"
   const destination = returnPath(location.state)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,21 +69,11 @@ export default function LoginPage() {
   return (
     <AuthShell
       title={challenge ? "Confirme seu acesso" : "Entrar"}
-      footer={
-        <>
-          Precisa de acesso?{" "}
-          <Link
-            to={`${webPaths.signup}${addingAccount ? "?addAccount=1" : ""}`}
-            className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Solicitar acesso
-          </Link>
-        </>
-      }
+      footer="As contas são provisionadas pela equipe administradora da ITES."
     >
-      {addingAccount ? (
+      {params.get("addAccount") === "1" ? (
         <p className="mb-5 rounded-lg bg-primary/10 p-3 text-sm text-foreground">
-          A nova conta será adicionada a este navegador.
+          Entre com a conta que deseja usar neste navegador.
         </p>
       ) : null}
       {challenge ? (

@@ -1,7 +1,7 @@
 package br.com.ites.server.services.Ites;
 
 import br.com.ites.server.models.User.UserEntity;
-import br.com.ites.server.services.User.Auth.SignupService;
+import br.com.ites.server.services.User.Auth.AccountProvisioningService;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -12,10 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ItesUserProvisioningService {
     public record CreatedUser(UUID id, String firstName, String lastName, String email) {}
 
-    private final SignupService accounts;
+    private final AccountProvisioningService accounts;
     private final JdbcTemplate jdbc;
 
-    public ItesUserProvisioningService(SignupService accounts, JdbcTemplate jdbc) {
+    public ItesUserProvisioningService(AccountProvisioningService accounts, JdbcTemplate jdbc) {
         this.accounts = accounts;
         this.jdbc = jdbc;
     }

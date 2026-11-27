@@ -26,13 +26,6 @@ type AuthContextValue = {
     challenge: string,
     proof: { code: string } | { recoveryCode: string }
   ) => Promise<void>
-  completeSignup: (details: {
-    token: string
-    firstName: string
-    lastName: string
-    password: string
-    acceptTerms: boolean
-  }) => Promise<void>
   resetPassword: (token: string, password: string) => Promise<LoginOutcome>
   acceptGrant: (grant: AccessGrant) => Promise<void>
   logout: () => Promise<void>
@@ -123,19 +116,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [accept]
   )
 
-  const completeSignup = useCallback(
-    async (details: {
-      token: string
-      firstName: string
-      lastName: string
-      password: string
-      acceptTerms: boolean
-    }) => {
-      await accept(await authApi.signupComplete(details))
-    },
-    [accept]
-  )
-
   const resetPassword = useCallback(
     async (token: string, password: string) => {
       const result = await authApi.resetPassword(token, password)
@@ -183,7 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ready: state.ready,
         login,
         loginTwoFactor,
-        completeSignup,
         resetPassword,
         acceptGrant: accept,
         logout,

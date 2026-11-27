@@ -4,7 +4,6 @@ import br.com.ites.server.services.User.Auth.AccountService;
 import br.com.ites.server.services.User.Auth.AuthProblem;
 import br.com.ites.server.services.User.Auth.AuthService;
 import br.com.ites.server.services.User.Auth.PasswordResetService;
-import br.com.ites.server.services.User.Auth.SignupService;
 import br.com.ites.server.utils.dtos.User.AuthRequests;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -22,20 +21,17 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
-@Tag(name = "Autenticação por token", description = "Cadastro, login, recuperação de conta e perfil.")
+@Tag(name = "Autenticação por token", description = "Login, recuperação de conta e perfil.")
 public class AuthController {
     private final AuthService auth;
-    private final SignupService signup;
     private final PasswordResetService reset;
     private final AccountService account;
 
     public AuthController(
             AuthService auth,
-            SignupService signup,
             PasswordResetService reset,
             AccountService account) {
         this.auth = auth;
-        this.signup = signup;
         this.reset = reset;
         this.account = account;
     }
@@ -43,40 +39,9 @@ public class AuthController {
     @PostMapping("/register")
     public void oldRegister() {
         throw new AuthProblem(
-                HttpStatus.GONE, "SIGNUP_MOVED", "Use o cadastro com confirmação por e-mail.");
-    }
-
-    @PostMapping("/signup/start")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SignupService.LinkSent signupStart(
-            @Valid @RequestBody AuthRequests.EmailAddress request, HttpServletRequest http) {
-        return signup.start(request.email(), AuthHttp.client(http), false);
-    }
-
-    @PostMapping("/signup/resend")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public SignupService.LinkSent signupResend(
-            @Valid @RequestBody AuthRequests.EmailAddress request, HttpServletRequest http) {
-        return signup.start(request.email(), AuthHttp.client(http), true);
-    }
-
-    @PostMapping("/signup/verify")
-    public Map<String, String> signupVerify(
-            @Valid @RequestBody AuthRequests.Token request, HttpServletRequest http) {
-        return Map.of("email", signup.verify(request.token(), AuthHttp.client(http)));
-    }
-
-    @PostMapping("/signup/complete")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AuthService.TokenPair signupComplete(
-            @Valid @RequestBody AuthRequests.SignupComplete request, HttpServletRequest http) {
-        return signup.complete(
-                request.token(),
-                request.firstName(),
-                request.lastName(),
-                request.password(),
-                request.acceptTerms(),
-                AuthHttp.client(http));
+                HttpStatus.GONE,
+                "SIGNUP_DISABLED",
+                "A criação de contas é feita pela equipe administradora.");
     }
 
     @PostMapping("/login")

@@ -4,12 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import br.com.ites.server.services.Ites.ItesAccessService;
+import br.com.ites.server.services.Organization.OrganizationWorkspaceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -17,7 +17,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class ItesOrganizationController {
     private final JdbcTemplate jdbc;
     private final ItesAccessService access;
-    public ItesOrganizationController(JdbcTemplate jdbc, ItesAccessService access) { this.jdbc = jdbc; this.access = access; }
+    private final OrganizationWorkspaceService workspaces;
+    public ItesOrganizationController(JdbcTemplate jdbc, ItesAccessService access,
+            OrganizationWorkspaceService workspaces) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.workspaces = workspaces;
+    }
     public record NewOrganization(String name, String economicSector) {}
 
     @GetMapping
@@ -30,20 +36,16 @@ public class ItesOrganizationController {
     }
 
     @PostMapping
-    @Transactional
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> create(@AuthenticationPrincipal Jwt jwt, @RequestBody NewOrganization request) {
         if (request == null || request.name() == null || request.name().isBlank() || request.name().length() > 150
                 || request.economicSector() == null || request.economicSector().isBlank() || request.economicSector().length() > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados da organização inválidos");
         }
-        UUID userId = UUID.fromString(jwt.getSubject());
-        UUID id = UUID.randomUUID();
-        jdbc.update("INSERT INTO organizations(id,name,created_at,economic_sector) VALUES(?,?,now(),?)",
-                id, request.name(), request.economicSector());
-        jdbc.update("INSERT INTO organization_memberships(organization_id,user_id,role,is_default,created_at) VALUES(?,?,'MEMBER',false,now())",
-                id, userId);
-        return jdbc.queryForMap("SELECT id,name,economic_sector FROM organizations WHERE id=?", id);
+        var organization = workspaces.create(UUID.fromString(jwt.getSubject()),
+                request.name(), request.economicSector());
+        return Map.of("id", organization.id(), "name", organization.name(),
+                "economic_sector", organization.economicSector());
     }
 
     @GetMapping("/admin")

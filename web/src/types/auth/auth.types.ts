@@ -4,15 +4,6 @@ export type AuthHttpMethod = "GET" | "POST" | "PUT" | "DELETE"
 /** Comprovação de identidade para o desafio de autenticação em duas etapas. */
 export type TwoFactorProof = { code: string } | { recoveryCode: string }
 
-/** Dados necessários para finalizar o cadastro de um usuário. */
-export type SignupDetails = {
-  token: string
-  firstName: string
-  lastName: string
-  password: string
-  acceptTerms: boolean
-}
-
 /** Dados necessários para alterar a senha da conta. */
 export type ChangePasswordPayload = {
   currentPassword: string

@@ -16,7 +16,9 @@ public record ProjectResponseDTO(
         JsonNode document,
         UUID themeId,
         JsonNode routeBlueprint,
-        String siteRole) {
+        String siteRole,
+        String routePrefix,
+        boolean routePrefixConfigured) {
 
     public static ProjectResponseDTO from(ProjectEntity project) {
         return new ProjectResponseDTO(
@@ -28,6 +30,8 @@ public record ProjectResponseDTO(
                 project.getDocument(),
                 project.getThemeId(),
                 project.getRouteBlueprint(),
-                project.getSiteRole());
+                project.getSiteRole(),
+                project.getRoutePrefix(),
+                project.isRoutePrefixConfigured());
     }
 }

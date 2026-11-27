@@ -8,6 +8,7 @@ import br.com.ites.server.utils.dtos.Web.Project.ProjectResponseDTO;
 import br.com.ites.server.utils.dtos.Web.Project.ProjectSummaryDTO;
 import br.com.ites.server.utils.dtos.Web.Project.RenameProjectDTO;
 import br.com.ites.server.utils.dtos.Web.Project.UpdateProjectDTO;
+import br.com.ites.server.utils.dtos.Web.Project.UpdateProjectRoutePrefixDTO;
 import br.com.ites.server.utils.pagination.PageResponse;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -104,6 +105,15 @@ public class ProjectController {
             @PathVariable UUID id,
             @Valid @RequestBody RenameProjectDTO request) {
         return projects.rename(ownerId(jwt), organizationId, id, request);
+    }
+
+    @PatchMapping("/{id}/route-prefix")
+    public ProjectResponseDTO updateRoutePrefix(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(name = "X-Organization-Id", required = false) UUID organizationId,
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateProjectRoutePrefixDTO request) {
+        return projects.updateRoutePrefix(ownerId(jwt), organizationId, id, request);
     }
 
     @PostMapping("/{id}/revisions/{revisionId}/restore")

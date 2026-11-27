@@ -29,7 +29,8 @@ import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
+import br.com.ites.server.services.User.Auth.AccountProvisioningService;
+import br.com.ites.server.services.User.Auth.AuthService;
 
 @Import({TestcontainersConfiguration.class, RecordingMailGateway.class})
 @SpringBootTest
@@ -44,8 +45,8 @@ class ProjectFlowTests {
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtDecoder jwtDecoder;
-    @Autowired RecordingMailGateway.Inbox inbox;
-    private static final AtomicInteger SIGNUP_IP_SEQUENCE = new AtomicInteger();
+    @Autowired AccountProvisioningService accounts;
+    @Autowired AuthService auth;
     private final Map<UUID, Reviewer> publicationReviewers = new HashMap<>();
 
     private record Reviewer(String token, UUID userId) {}
@@ -956,7 +957,8 @@ class ProjectFlowTests {
                 .replace("\"props\":{\"unknown\":42}",
                         "\"props\":{\"unknown\":42,\"nested\":{\"values\":[true,7]}},"
                                 + "\"futureMetadata\":{\"catalogVersion\":2}");
-        JsonNode expected = json.readTree(document);
+        ObjectNode expected = (ObjectNode) json.readTree(document);
+        expected.put("rootPageId", expected.path("activePageId").asText());
         JsonNode created = create(owner, "Opaque", document);
         assertEquals(expected, created.get("document"));
 
@@ -1676,46 +1678,10 @@ class ProjectFlowTests {
         return requestId;
     }
 
-    private String register() throws Exception {
-        String email = UUID.randomUUID() + "@example.com";
-        String ip = "127.0.1." + SIGNUP_IP_SEQUENCE.incrementAndGet();
-        mvc.perform(
-                        post("/auth/signup/start")
-                                .with(request -> {
-                                    request.setRemoteAddr(ip);
-                                    return request;
-                                })
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(json.writeValueAsString(Map.of("email", email))))
-                .andExpect(status().isAccepted());
-        String token = inbox.token(email, "Confirme seu e-mail");
-        JsonNode result =
-                json.readTree(
-                        mvc.perform(
-                                        post("/auth/signup/complete")
-                                                .with(request -> {
-                                                    request.setRemoteAddr(ip);
-                                                    return request;
-                                                })
-                                                .contentType(MediaType.APPLICATION_JSON)
-                                                .content(
-                                                        json.writeValueAsString(
-                                                                Map.of(
-                                                                        "token",
-                                                                        token,
-                                                                        "firstName",
-                                                                        "Test",
-                                                                        "lastName",
-                                                                        "User",
-                                                                        "password",
-                                                                        "StrongPass1!",
-                                                                        "acceptTerms",
-                                                                        true))))
-                                .andExpect(status().isCreated())
-                                .andReturn()
-                                .getResponse()
-                                .getContentAsString());
-        return result.get("accessToken").asText();
+    private String register() {
+        return TestAccounts.provision(
+                        accounts, auth, UUID.randomUUID() + "@example.com", "Test", "User")
+                .accessToken();
     }
 
     private UUID defaultOrganization(UUID userId) {

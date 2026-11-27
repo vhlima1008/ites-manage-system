@@ -1626,7 +1626,8 @@ export const registry: Definition[] = [
       "description",
       "button",
       "alignment",
-      "appearance"
+      "appearance",
+      "formPurpose"
     ],
     "export": {
       "componentName": "FormClassicBlock",
@@ -1644,7 +1645,8 @@ export const registry: Definition[] = [
       "description": "Conteúdo de exemplo em português, pronto para adaptar à sua marca e às necessidades da sua equipe.",
       "button": "Enviar",
       "href": "#contact",
-      "eyebrow": "Destaque"
+      "eyebrow": "Destaque",
+      "formPurpose": "contact"
     },
     "group": "forms"
   }, component: Block25 },
@@ -1783,10 +1785,10 @@ export const registry: Definition[] = [
   }, component: Block29 },
   { ...{
     "id": "register-classic",
-    "name": "Cadastro — Clássico",
+    "name": "Cadastro desativado — Clássico",
     "category": "register",
     "variant": "classic",
-    "description": "Bloco editável com conteúdo de exemplo em português.",
+    "description": "Bloco legado de cadastro. Exibe orientação de acesso e não cria contas.",
     "editableProperties": [
       "title",
       "description",
@@ -4606,18 +4608,10 @@ export const registry: Definition[] = [
         },
         {
           "id": "login",
-          "title": "Link 14",
+          "title": "Entrar",
           "description": "",
-          "href": "#",
+          "href": "/entrar",
           "value": "login",
-          "features": []
-        },
-        {
-          "id": "signup",
-          "title": "Link 15",
-          "description": "",
-          "href": "#",
-          "value": "signup",
           "features": []
         }
       ]

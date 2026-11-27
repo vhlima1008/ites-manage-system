@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { FormFields, defaultFormFields } from "@/utils/blocks/shared/FormFields";
+import { FormFields, defaultFormFields, demandIntakeFormFields } from "@/utils/blocks/shared/FormFields";
 import { useState, useId } from "react";
 
 import type { BlockProps } from "@/utils/blocks/types";
@@ -53,7 +53,7 @@ export function FormClassicBlock({
       }}
     >
       <FieldGroup>
-        <FormFields fields={p.formFields ?? defaultFormFields["form-classic"]} />
+        <FormFields fields={p.formFields ?? (p.formPurpose === "demand-intake" ? demandIntakeFormFields : defaultFormFields["form-classic"])} />
 
         <Button type="submit">
           <InlineText

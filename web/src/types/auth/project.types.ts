@@ -20,7 +20,12 @@ export type ProjectSummary = {
 }
 
 export type ProjectRoute = { pageId: string; slug: string; path: string; parentPageId?: string }
-export type Project = ProjectSummary & { document: BuilderDocument; routeBlueprint: ProjectRoute[] }
+export type Project = ProjectSummary & {
+  document: BuilderDocument
+  routeBlueprint: ProjectRoute[]
+  routePrefix: string | null
+  routePrefixConfigured: boolean
+}
 
 /**
  * Métodos HTTP utilizados nas operações de projetos.

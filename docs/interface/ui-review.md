@@ -3,6 +3,8 @@
 **Data da revisão:** 25/11/2026
 **Escopo:** portal público, lista de projetos, editor, catálogo, gestão de demandas e revisões, em desktop e celular.
 
+**Atualização em 27/11/2026:** esta captura descreve o estado visual daquela revisão. A ação “Editar página inicial” foi removida da navegação; a página inicial é editada ao abrir o projeto raiz na área autenticada de projetos.
+
 ## Resumo
 
 A inspeção da aplicação local identificou que a organização e a navegação das áreas autenticadas não deixavam evidente a relação entre projetos e páginas. Também havia páginas operacionais com cabeçalho e links próprios, fora da navegação compartilhada. Na consulta da fila de revisão, um erro SQL de servidor era apresentado como se fosse falta de permissão.
@@ -17,7 +19,7 @@ Correções nesta revisão:
 
 - A área passou a se chamar “Projetos e páginas” e informa o escopo da organização selecionada.
 - Cada cartão apresenta a quantidade de páginas.
-- O projeto raiz mostra a indicação “Página inicial · rota /” e a ação “Editar página inicial”. A ação de excluir não é exibida para a raiz.
+- Naquela revisão, o projeto raiz mostrava a indicação “Página inicial · rota /” e a ação “Editar página inicial”. A ação de excluir não era exibida para a raiz.
 - Os estados vazios informam que é possível trocar a organização ou criar um projeto.
 - A listagem e o editor continuam usando o documento persistido existente; não foi criada uma segunda lista de páginas.
 - No editor, o selo identifica o **projeto raiz** (`Projeto raiz · rota /`), separado do nome da página atualmente selecionada. Assim, a seleção de `Sobre` ou outra página não sugere que ela própria seja o projeto de entrada.

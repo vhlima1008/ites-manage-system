@@ -71,13 +71,17 @@ jobs:
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+          INITIAL_ADMIN_EMAIL: ci-admin@ites.invalid
+          INITIAL_ADMIN_PASSWORD: "N7!qR4#zV9@kP2"
         run: docker compose up --detach --wait --wait-timeout 180
-      - name: Validar portal, catálogo público e proteção da API
+      - name: Validar estado inicial, páginas públicas e APIs internas
         run: |
           python3 - <<'PY'
           import json
           from urllib.error import HTTPError
           from urllib.request import urlopen
+          from urllib.request import Request
+          from urllib.parse import quote
 
           base_url = "http://localhost:3000"
           with urlopen(f"{base_url}/health") as response:
@@ -87,13 +91,51 @@ jobs:
               assert 'lang="pt-BR"' in response.read().decode()
           with urlopen(f"{base_url}/api/ites/pages") as response:
               pages = json.load(response)
-              assert response.status == 200 and len(pages) == 6
-          try:
-              urlopen(f"{base_url}/api/ites/demands")
-          except HTTPError as error:
-              assert error.code == 401
-          else:
-              raise AssertionError("A rota protegida aceitou uma chamada anônima")
+              assert response.status == 200 and pages == [], pages
+          for path, expected_key in (("/", "ites-root"), ("/demandas", "ites-demandas")):
+              route = quote(path, safe="")
+              with urlopen(f"{base_url}/api/public/routes/resolve?path={route}") as response:
+                  resolved = json.load(response)
+                  assert response.status == 200 and resolved["publicKey"] == expected_key
+          for public_key in ("ites-root", "ites-demandas"):
+              with urlopen(f"{base_url}/api/public/{public_key}") as response:
+                  assert response.status == 200
+          with urlopen(f"{base_url}/api/public/ites-demandas") as response:
+              demand_page = json.load(response)
+              assert response.status == 200
+          page = demand_page["document"]["pages"][0]
+          block = page["blocks"][0]
+          form_version = demand_page["formReferences"][0]["formVersionId"]
+          submission = {
+              "pageId": page["id"],
+              "blockId": block["id"],
+              "version": demand_page["version"],
+              "formVersionId": form_version,
+              "fields": {
+                  "name": "Solicitante de CI",
+                  "email": "ci-requester@ites.invalid",
+                  "capacity": "OTHER",
+                  "capacityOther": "Coletivo de teste",
+                  "service": "Orientação",
+                  "description": "Solicitação anônima para validar o formulário público.",
+                  "urgency": "LOW",
+              },
+          }
+          request = Request(
+              f"{base_url}/api/public/ites-demandas/submissions",
+              data=json.dumps(submission).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(request) as response:
+              assert response.status == 201
+          for path in ("/api/ites/demands", "/api/ites/users"):
+              try:
+                  urlopen(f"{base_url}{path}")
+              except HTTPError as error:
+                  assert error.code == 401, (path, error.code)
+              else:
+                  raise AssertionError(f"A rota protegida aceitou chamada anônima: {path}")
           PY
       - name: Confirmar persistência do banco após recriar os contêineres
         env:
@@ -102,6 +144,8 @@ jobs:
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+          INITIAL_ADMIN_EMAIL: ci-admin@ites.invalid
+          INITIAL_ADMIN_PASSWORD: "N7!qR4#zV9@kP2"
         run: |
           docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
             -c "INSERT INTO institutional_pages(slug,title) VALUES ('ci-volume-probe','Verificação de volume')"
@@ -116,6 +160,8 @@ jobs:
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+          INITIAL_ADMIN_EMAIL: ci-admin@ites.invalid
+          INITIAL_ADMIN_PASSWORD: "N7!qR4#zV9@kP2"
         run: docker compose down --volumes --remove-orphans
 
   ci-success:

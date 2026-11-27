@@ -17,6 +17,7 @@ import br.com.ites.server.models.Organization.OrganizationFeature;
 import br.com.ites.server.services.Organization.OrganizationAuthorizationService;
 import br.com.ites.server.services.Organization.OrganizationAuditEventService;
 import br.com.ites.server.services.Organization.OrganizationFeatureService;
+import br.com.ites.server.services.Ites.PublicDemandIntakeService;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -33,13 +34,15 @@ public class FormSubmissionService {
     private final OrganizationFeatureService features;
     private final FormResourceVersionService formVersions;
     private final OrganizationAuditEventService auditEvents;
+    private final PublicDemandIntakeService demandIntake;
 
     public FormSubmissionService(JdbcTemplate db, ObjectMapper json, OrganizationRepository organizations,
                                  PublicationRepository publications,
                                  OrganizationAuthorizationService authorization,
                                  OrganizationFeatureService features,
                                  FormResourceVersionService formVersions,
-                                 OrganizationAuditEventService auditEvents) {
+                                 OrganizationAuditEventService auditEvents,
+                                 PublicDemandIntakeService demandIntake) {
         this.db = db;
         this.json = json;
         this.organizations = organizations;
@@ -48,6 +51,7 @@ public class FormSubmissionService {
         this.features = features;
         this.formVersions = formVersions;
         this.auditEvents = auditEvents;
+        this.demandIntake = demandIntake;
     }
 
     public record Submission(UUID id, int version, String pageId, String blockId,
@@ -80,8 +84,6 @@ public class FormSubmissionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Versão do formulário desatualizada");
         FormResourceVersionService.FormVersion formVersion = formVersions.resolve(organizationId, snapshot.projectId(),
                 reference.formId(), reference.formVersionId());
-        long recent = db.queryForObject("SELECT count(*) FROM form_submissions WHERE publication_id = ? AND occurred_at >= now() - interval '1 minute'", Long.class, snapshot.id());
-        if (recent >= 60) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de envios atingido");
         JsonNode document = json.readTree(snapshot.document());
         JsonNode block = null;
         for (JsonNode page : document.path("pages")) {
@@ -95,9 +97,25 @@ public class FormSubmissionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Referência de formulário inválida");
         JsonNode schema = formVersion.fieldSchema();
         FormFieldSchema.validateValues(schema, fields);
-        db.update("INSERT INTO form_submissions(id, publication_id, version_number, page_id, block_id, form_name, fields, field_schema, form_version_id, organization_id) VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?)",
-                UUID.randomUUID(), snapshot.id(), version, pageId, blockId, formVersion.name(),
-                json.writeValueAsString(fields), schema.toString(), formVersion.id(), organizationId);
+        if (FormFieldSchema.isDemandIntake(block)) {
+            long recent = db.queryForObject("""
+                    SELECT count(*) FROM public_demand_intakes
+                    WHERE publication_id = ? AND submitted_at >= now() - interval '1 minute'
+                    """, Long.class, snapshot.id());
+            if (recent >= 20)
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de envios atingido");
+            demandIntake.receive(snapshot.id(), version, formVersion.id(), pageId, blockId, schema, fields);
+        } else {
+            long recent = db.queryForObject("""
+                    SELECT count(*) FROM form_submissions
+                    WHERE publication_id = ? AND occurred_at >= now() - interval '1 minute'
+                    """, Long.class, snapshot.id());
+            if (recent >= 60)
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de envios atingido");
+            db.update("INSERT INTO form_submissions(id, publication_id, version_number, page_id, block_id, form_name, fields, field_schema, form_version_id, organization_id) VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?)",
+                    UUID.randomUUID(), snapshot.id(), version, pageId, blockId, formVersion.name(),
+                    json.writeValueAsString(fields), schema.toString(), formVersion.id(), organizationId);
+        }
         db.update("INSERT INTO publication_events(publication_id, version_number, event_type, target) VALUES (?, ?, 'interaction', ?)",
                 snapshot.id(), version, "form: " + blockId);
     }

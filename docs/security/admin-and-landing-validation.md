@@ -1,5 +1,7 @@
 # Validação administrativa e da página inicial
 
+Esta evidência registra a implementação anterior verificada em 19/11/2026. Desde 27/11/2026, a navegação pública não exibe “Editar página inicial”; a equipe abre o projeto raiz pela área autenticada de projetos.
+
 ## Causa das falhas de autorização
 
 O papel global `ADMINISTRATOR` já recebia as permissões cadastradas no catálogo da aplicação e a migration V24 também sincronizava permissões globais futuras. Isso não criava grants no modelo organizacional. O serviço de autorização por escopo exigia membership ativo, módulo habilitado e uma concessão para a organização ou projeto antes de consultar qualquer papel global. Por isso, a auditoria retornava a mensagem sobre `ORGANIZATION_AUDIT_READ` e a caixa `Revisões` não localizava projetos aprováveis para a conta administrativa. Não havia falha de token ou cache: as verificações de escopo não consultavam o papel.
@@ -14,7 +16,7 @@ A comparação com os padrões relevantes de `cplug-scraper` está em [compariso
 
 ## Edição da página pública
 
-A página pública `/` consulta `GET /api/ites/pages/inicio` e renderiza o documento publicado no modelo de páginas existente. Com sessão válida e permissões `builder.access` e `builder.pages.edit`, o cabeçalho apresenta **Editar página inicial**. O seletor no editor apresenta o slug `inicio` como **Página inicial do ITES**.
+No fluxo verificado em 19/11, a página pública `/` consultava `GET /api/ites/pages/inicio` e renderizava o documento publicado no modelo de páginas existente. Com sessão válida e permissões `builder.access` e `builder.pages.edit`, o cabeçalho apresentava **Editar página inicial**. O seletor no editor apresentava o slug `inicio` como **Página inicial do ITES**.
 
 O editor existente persiste rascunhos em `institutional_page_versions`, com controle de revisão otimista. A coluna `institutional_pages.published_version_id` referencia a versão pública ativa. Salvar rascunho não altera essa referência; publicar exige `builder.pages.publish` e atualiza a versão servida aos visitantes. A API valida blocos, propriedades e links antes de persistir. Usuários sem permissão não podem salvar nem publicar, mesmo que tentem chamar os endpoints diretamente. Detalhes do fluxo estão em [integration.md](../builder/integration.md).
 

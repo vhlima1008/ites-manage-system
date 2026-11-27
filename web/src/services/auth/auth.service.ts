@@ -13,7 +13,6 @@ import type {
   DeleteAccountPayload,
   LoginOutcome,
   RecoveryCodes,
-  SignupDetails,
   TwoFactorProof,
   TwoFactorSetup,
   TwoFactorStatus,
@@ -97,7 +96,7 @@ async function request<T>(
 }
 
 /**
- * Operações de autenticação, cadastro, recuperação de acesso,
+ * Operações de autenticação, recuperação de acesso,
  * gerenciamento de sessões, conta e verificação em duas etapas.
  */
 export const authApi = {
@@ -126,30 +125,6 @@ export const authApi = {
       challenge,
       ...proof,
     }),
-
-  /** Inicia o cadastro e solicita a verificação do e-mail. */
-  signupStart: (
-    email: string,
-  ): Promise<{ resendAvailableAt: string }> =>
-    request(apiPaths.auth.signupStart, "POST", { email }),
-
-  /** Reenvia a solicitação de verificação do cadastro. */
-  signupResend: (
-    email: string,
-  ): Promise<{ resendAvailableAt: string }> =>
-    request(apiPaths.auth.signupResend, "POST", { email }),
-
-  /** Valida o token de verificação do cadastro. */
-  signupVerify: (token: string): Promise<{ email: string }> =>
-    request(apiPaths.auth.signupVerify, "POST", { token }),
-
-  /** Finaliza o cadastro com os dados pessoais e a senha. */
-  signupComplete: (details: SignupDetails): Promise<AccessGrant> =>
-    request<AccessGrant>(
-      apiPaths.auth.signupComplete,
-      "POST",
-      details,
-    ),
 
   /** Solicita o processo de recuperação de senha. */
   forgotPassword: (email: string): Promise<void> =>

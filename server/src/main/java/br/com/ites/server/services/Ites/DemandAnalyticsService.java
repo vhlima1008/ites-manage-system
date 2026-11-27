@@ -28,11 +28,11 @@ public class DemandAnalyticsService {
                   count(*) FILTER (WHERE d.status='Aceita para atendimento') AS accepted,
                   count(*) FILTER (WHERE d.status='Recusada') AS rejected,
                   count(*) FILTER (WHERE d.urgency='HIGH') AS high_urgency
-                FROM demands d JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
+                FROM demands d LEFT JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
                 WHERE (CAST(? AS varchar) IS NULL OR d.status=?) AND (CAST(? AS varchar) IS NULL OR d.urgency=?)
                   AND (CAST(? AS date) IS NULL OR d.created_at >= CAST(? AS date))
                   AND (CAST(? AS date) IS NULL OR d.created_at < (CAST(? AS date) + interval '1 day'))
-                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR u.first_name ILIKE ? OR o.name ILIKE ?)
+                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR COALESCE(NULLIF(concat_ws(' ',u.first_name,u.last_name),''),d.requester_name_snapshot) ILIKE ? OR o.name ILIKE ?)
                 """, args);
         List<Map<String,Object>> statuses = grouped("d.status", status, urgency, from, to, term);
         List<Map<String,Object>> urgencies = grouped("d.urgency", status, urgency, from, to, term);
@@ -40,10 +40,10 @@ public class DemandAnalyticsService {
         List<Map<String,Object>> sectors = grouped("COALESCE(o.economic_sector,'Não informado')", status, urgency, from, to, term);
         List<Map<String,Object>> monthly = jdbc.queryForList("""
                 SELECT to_char(date_trunc('month', d.created_at), 'YYYY-MM') AS label, count(*) AS value
-                FROM demands d JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
+                FROM demands d LEFT JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
                 WHERE (CAST(? AS varchar) IS NULL OR d.status=?) AND (CAST(? AS varchar) IS NULL OR d.urgency=?)
                   AND (CAST(? AS date) IS NULL OR d.created_at >= CAST(? AS date)) AND (CAST(? AS date) IS NULL OR d.created_at < (CAST(? AS date) + interval '1 day'))
-                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR u.first_name ILIKE ? OR o.name ILIKE ?)
+                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR COALESCE(NULLIF(concat_ws(' ',u.first_name,u.last_name),''),d.requester_name_snapshot) ILIKE ? OR o.name ILIKE ?)
                 GROUP BY date_trunc('month', d.created_at) ORDER BY date_trunc('month', d.created_at)
                 """, args);
         List<Map<String,Object>> rows = includeRecords ? rows(status, urgency, from, to, term, 500) : List.of();
@@ -55,11 +55,12 @@ public class DemandAnalyticsService {
         String term = searchPattern(search);
         return jdbc.queryForList("""
                 SELECT d.id,d.code,d.service,d.description,d.urgency,d.status,d.created_at,
-                  u.id AS requester_id,u.first_name,u.last_name,o.id AS organization_id,o.name AS organization_name
-                FROM demands d JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
+                  u.id AS requester_id,COALESCE(u.first_name,d.requester_name_snapshot) AS first_name,
+                  COALESCE(u.last_name,'') AS last_name,o.id AS organization_id,o.name AS organization_name
+                FROM demands d LEFT JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
                 WHERE (CAST(? AS varchar) IS NULL OR d.status=?) AND (CAST(? AS varchar) IS NULL OR d.urgency=?)
                   AND (CAST(? AS date) IS NULL OR d.created_at >= CAST(? AS date)) AND (CAST(? AS date) IS NULL OR d.created_at < (CAST(? AS date) + interval '1 day'))
-                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR u.first_name ILIKE ? OR o.name ILIKE ?)
+                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR COALESCE(NULLIF(concat_ws(' ',u.first_name,u.last_name),''),d.requester_name_snapshot) ILIKE ? OR o.name ILIKE ?)
                 ORDER BY d.created_at DESC LIMIT ?
                 """, status,status,urgency,urgency,from,from,to,to,term,term,term,term,term,limit);
     }
@@ -67,24 +68,28 @@ public class DemandAnalyticsService {
     public Map<String,Object> detail(UUID id) {
         List<Map<String,Object>> records = jdbc.queryForList("""
                 SELECT d.id,d.code,d.capacity,d.capacity_other,d.service,d.description,d.urgency,d.status,d.review_notes,
-                  d.completion_note,d.created_at,d.updated_at,u.first_name,u.last_name,o.name AS organization_name
-                FROM demands d JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
+                  d.completion_note,d.created_at,d.updated_at,
+                  COALESCE(u.first_name,d.requester_name_snapshot) AS first_name,COALESCE(u.last_name,'') AS last_name,
+                  o.name AS organization_name
+                FROM demands d LEFT JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
                 WHERE d.id=?
                 """,id);
         if (records.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Demanda não encontrada");
         return Map.of("demand",records.getFirst(),"history",jdbc.queryForList("""
-                SELECT e.old_status,e.new_status,e.justification,e.occurred_at,u.first_name,u.last_name
-                FROM demand_events e JOIN users u ON u.id=e.actor_id WHERE e.demand_id=? ORDER BY e.occurred_at,e.id
+                SELECT e.old_status,e.new_status,e.justification,e.occurred_at,
+                       COALESCE(u.first_name,e.actor_label) AS first_name,COALESCE(u.last_name,'') AS last_name
+                FROM demand_events e LEFT JOIN users u ON u.id=e.actor_id
+                WHERE e.demand_id=? ORDER BY e.occurred_at,e.id
                 """,id));
     }
 
     private List<Map<String,Object>> grouped(String dimension, String status, String urgency, LocalDate from, LocalDate to, String term) {
         String sql = """
                 SELECT %s AS label,count(*) AS value FROM demands d
-                JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
+                LEFT JOIN users u ON u.id=d.requester_id LEFT JOIN organizations o ON o.id=d.organization_id
                 WHERE (CAST(? AS varchar) IS NULL OR d.status=?) AND (CAST(? AS varchar) IS NULL OR d.urgency=?)
                   AND (CAST(? AS date) IS NULL OR d.created_at >= CAST(? AS date)) AND (CAST(? AS date) IS NULL OR d.created_at < (CAST(? AS date) + interval '1 day'))
-                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR u.first_name ILIKE ? OR o.name ILIKE ?)
+                  AND (CAST(? AS text) IS NULL OR d.code ILIKE ? OR d.description ILIKE ? OR COALESCE(NULLIF(concat_ws(' ',u.first_name,u.last_name),''),d.requester_name_snapshot) ILIKE ? OR o.name ILIKE ?)
                 GROUP BY %s ORDER BY value DESC,label
                 """.formatted(dimension, dimension);
         return jdbc.queryForList(sql,status,status,urgency,urgency,from,from,to,to,term,term,term,term,term);

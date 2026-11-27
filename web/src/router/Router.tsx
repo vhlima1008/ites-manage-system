@@ -14,7 +14,6 @@ import Private from "./routes/Private"
 import Public from "./routes/Public"
 import { webPaths } from "./helpers/route-paths"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
-import { NotFoundPage } from "@/pages/auxiliary/NotFoundPage"
 
 // ─── Páginas públicas ────────────────────────────────────────────────────────
 
@@ -25,10 +24,6 @@ const AdminDemandsPage = lazy(() => import("@/pages/ites/AdminDemandsPage"))
 const DemandAnalyticsPage = lazy(() => import("@/pages/ites/DemandAnalyticsPage"))
 const DemandsPage = lazy(() => import("@/pages/ites/DemandsPage"))
 const LoginPage = lazy(() => import("@/pages/auth/LoginPage"))
-const SignupPage = lazy(() => import("@/pages/auth/SignupPage"))
-const SignupConfirmPage = lazy(
-  () => import("@/pages/auth/SignupConfirmPage"),
-)
 const ForgotPasswordPage = lazy(
   () => import("@/pages/auth/ForgotPasswordPage"),
 )
@@ -86,16 +81,13 @@ function AppRoutes() {
           <Route path="/" element={<PortalPage />} />
           <Route path="/institucional/:slug" element={<InstitutionalPage />} />
           <Route path={webPaths.acceptOrganizationInvitation} element={<AcceptOrganizationInvitationPage />} />
+          <Route path={webPaths.signup} element={<Navigate to={webPaths.login} replace />} />
+          <Route path={webPaths.signupConfirm} element={<Navigate to={webPaths.login} replace />} />
           {/* ── Rotas públicas ────────────────────────────────────────── */}
 
           <Route element={<Public />}>
             <Route path={webPaths.auth} element={<LoginPage />} />
             <Route path={webPaths.login} element={<LoginPage />} />
-            <Route path={webPaths.signup} element={<SignupPage />} />
-            <Route
-              path={webPaths.signupConfirm}
-              element={<SignupConfirmPage />}
-            />
             <Route
               path={webPaths.forgotPassword}
               element={<ForgotPasswordPage />}
@@ -113,7 +105,7 @@ function AppRoutes() {
           {/* ── Rotas privadas ────────────────────────────────────────── */}
 
           <Route element={<Private />}>
-            <Route path="/demandas" element={<DemandsPage />} />
+            <Route path="/conta/demandas" element={<DemandsPage />} />
             <Route path="/administracao/editor" element={<Navigate to={webPaths.projects} replace />} />
             <Route path="/administracao/demandas" element={<AdminDemandsPage />} />
             <Route path="/administracao/indicadores" element={<DemandAnalyticsPage />} />
@@ -173,7 +165,7 @@ function AppRoutes() {
           {/* ── Rotas auxiliares ──────────────────────────────────────── */}
 
 
-          <Route path="*" element={<NotFoundPage/>} />
+          <Route path="*" element={<PublicSitePage />} />
         </Routes>
       </Suspense>
   )

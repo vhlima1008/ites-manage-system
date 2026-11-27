@@ -30,6 +30,7 @@ export interface BuilderDocument {
   version: 1
   name: string
   activePageId: string
+  rootPageId: string
   pages: Page[]
   navbar?: Block
   footer?: Block
@@ -66,6 +67,7 @@ export function initialDocument(): BuilderDocument {
     version: 1,
     name: "Untitled",
     activePageId: id,
+    rootPageId: id,
     pages: [{ id, name: "Home", slug: "home", blocks: [] }],
   }
 }
@@ -258,6 +260,9 @@ export function reduceDocument(
     return {
       ...document,
       pages,
+      rootPageId: document.rootPageId === action.id
+        ? pages.find((page) => !page.parentPageId)?.id ?? pages[0].id
+        : document.rootPageId,
       ...(navbar ? { navbar } : {}),
       activePageId:
         document.activePageId === action.id
@@ -479,6 +484,9 @@ export function parseDocument(raw: string): BuilderDocument | null {
       : "Untitled"
     if (name.trim() !== name || name.length > 150) return null
     const theme = parseProjectTheme(data.theme)
+    const rootPageId = typeof data.rootPageId === "string" && pageIds.has(data.rootPageId)
+      ? data.rootPageId
+      : pages.find((page) => !page.parentPageId)?.id ?? pages[0].id
     const metadata = { ...data }
     delete metadata.theme
     return {
@@ -486,6 +494,7 @@ export function parseDocument(raw: string): BuilderDocument | null {
       version: 1,
       name,
       pages,
+      rootPageId,
       ...(persistedNavbar ?? legacyNavbar ? { navbar: persistedNavbar ?? legacyNavbar } : {}),
       ...(persistedFooter ? { footer: persistedFooter } : {}),
       ...(theme ? { theme } : {}),

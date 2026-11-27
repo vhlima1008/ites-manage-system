@@ -22,6 +22,8 @@ import {
   PanelRightClose,
   Undo,
   Redo,
+  Link2,
+  Save,
 } from "lucide-react"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Button } from "@/components/ui/button"
@@ -47,9 +49,16 @@ import { builderPreviewStorageKey } from "../lib/document"
 import { useParams } from "react-router-dom"
 import { PublicationControl } from "./PublicationControl"
 import { DraftHistoryControl } from "./DraftHistoryControl"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { ProjectError } from "@/services/projects/project.service"
 interface Props {
   document: BuilderDocument
+  projectId?: string
   siteRole?: "ROOT" | null
+  routePrefix?: string | null
+  routePrefixConfigured?: boolean
+  onConfigureRoutePrefix: (routePrefix: string | null) => Promise<unknown>
   page: Page
   dispatch: Dispatch<Action>
   preview: boolean
@@ -72,11 +81,17 @@ interface Props {
   persisted: boolean
   projectRevision?: number
   saveStatus: "error" | "saving" | "draft" | "up-to-date"
+  onSave: () => Promise<boolean>
+  conflict: boolean
   onRestored: () => Promise<void>
 }
 export function BuilderHeader({
   document,
+  projectId: configuredProjectId,
   siteRole,
+  routePrefix,
+  routePrefixConfigured = true,
+  onConfigureRoutePrefix,
   page,
   dispatch,
   preview,
@@ -99,19 +114,60 @@ export function BuilderHeader({
   persisted,
   projectRevision,
   saveStatus,
+  onSave,
+  conflict,
   onRestored,
 }: Props) {
   const { theme, setTheme } = useTheme()
   const { user, accessToken } = useAuth()
   const { selectedOrganization } = useOrganization()
-  const { projectId } = useParams()
+  const { projectId: editorProjectId } = useParams()
+  const projectId = configuredProjectId ?? editorProjectId
   const isDark =
     theme === "dark" ||
     (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
   const [editingName, setEditingName] = useState(false)
   const [draftName, setDraftName] = useState("")
+  const [routeDialogRequested, setRouteDialogRequested] = useState(false)
+  const [dismissedRoutePromptProject, setDismissedRoutePromptProject] = useState<string | null>(null)
+  const [routeDraft, setRouteDraft] = useState("")
+  const [routeBusy, setRouteBusy] = useState(false)
+  const [routeError, setRouteError] = useState("")
+  const routePromptOpen = persisted && siteRole !== "ROOT" && !routePrefixConfigured
+    && saveStatus === "up-to-date" && !!projectId && dismissedRoutePromptProject !== projectId
+  const routeDialogOpen = routeDialogRequested || routePromptOpen
   const ignoreNameBlur = useRef(false)
   const projectNameButton = useRef<HTMLButtonElement>(null)
+
+  function openRouteDialog() {
+    if (!persisted || siteRole === "ROOT") return
+    setRouteDraft(routePrefix?.replace(/^\/+|\/+$/g, "") ?? "")
+    setRouteError("")
+    setRouteDialogRequested(true)
+  }
+
+  async function saveRoutePrefix(value: string | null) {
+    if (routeBusy || !persisted) return
+    setRouteBusy(true)
+    setRouteError("")
+    try {
+      await onConfigureRoutePrefix(value)
+      setRouteDialogRequested(false)
+      setNotice(value ? "Caminho atualizado. Publique o projeto para torná-lo público." : "Projeto configurado sem prefixo público.")
+    } catch (error) {
+      setRouteError(
+        error instanceof ProjectError && error.status === 409
+          ? "Este caminho já está em uso ou o projeto mudou em outra sessão. Revise o prefixo ou reabra o projeto."
+          : error instanceof ProjectError && error.status === 400
+            ? "Este caminho é reservado ou inválido. Escolha outro segmento."
+            : error instanceof Error && error.message.includes("rascunho")
+              ? error.message
+              : "Não foi possível salvar o caminho. Tente novamente."
+      )
+    } finally {
+      setRouteBusy(false)
+    }
+  }
 
   function finishNameEdit() {
     if (ignoreNameBlur.current) {
@@ -171,6 +227,25 @@ export function BuilderHeader({
               <span className="truncate">{document.name}</span>
             </Button>
           )}
+          {siteRole === "ROOT" ? (
+            <Badge variant="outline" className="shrink-0 border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+              Raiz · /
+            </Badge>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 max-w-28 min-w-0 justify-start gap-1 rounded-sm px-1 text-xs font-normal text-muted-foreground"
+              aria-label={`Editar caminho público: ${routePrefix || (routePrefixConfigured ? "sem prefixo" : "não definido")}`}
+              title="Editar caminho público"
+              disabled={!persisted || saveStatus === "saving" || saveStatus === "draft"}
+              onClick={openRouteDialog}
+            >
+              <Link2 className="size-3 shrink-0" />
+              <span className="truncate">{routePrefix || (routePrefixConfigured ? "Sem prefixo" : "Definir caminho")}</span>
+            </Button>
+          )}
           <span className="text-muted-foreground">/</span>
           <Select
             value={page.id}
@@ -191,23 +266,25 @@ export function BuilderHeader({
               ))}
             </SelectContent>
           </Select>
-          {siteRole === "ROOT" ? (
-            <Badge
-              variant="outline"
-              className="inline-flex max-w-[4.75rem] shrink-0 truncate border-primary/30 bg-primary/10 px-1 py-0.5 text-[9px] font-medium text-primary sm:max-w-none sm:px-2 sm:text-[10px]"
-              title="Este é o projeto raiz; sua página inicial institucional é publicada na rota /"
-            >
-              <span className="sm:hidden">Raiz · /</span>
-              <span className="hidden sm:inline">Projeto raiz · rota /</span>
-            </Badge>
-          ) : null}
+        {persisted && <Button
+          type="button"
+          variant="default"
+          size="sm"
+          className="h-7 shrink-0 px-2"
+          disabled={saveStatus === "saving" || saveStatus === "up-to-date" || conflict}
+          aria-keyshortcuts="Control+S Meta+S"
+          onClick={() => void onSave()}
+        >
+          <Save className="size-3.5" />
+          <span className="hidden sm:inline">Salvar</span>
+        </Button>}
         <AnimatedBadge
           size="sm"
           className="rounded-2xl"
           status={saveStatus === "error" ? "danger" : saveStatus === "saving" ? "loading" : saveStatus === "draft" ? "warning" : "success"}
-          title={saveStatus === "error" ? "Falha ao salvar o projeto" : undefined}
+          title={saveStatus === "error" ? "Falha ao salvar o projeto" : saveStatus === "draft" ? "Rascunho protegido neste navegador; use Salvar ou Ctrl/⌘+S para enviar ao servidor" : undefined}
         >
-          {saveStatus === "error" ? "Erro ao salvar" : saveStatus === "saving" ? "Salvando…" : saveStatus === "draft" ? "Rascunho" : ""}
+          {saveStatus === "error" ? "Erro ao salvar" : saveStatus === "saving" ? "Salvando…" : saveStatus === "draft" ? (persisted ? "Alterações locais" : "Rascunho local") : "Salvo"}
         </AnimatedBadge>
         </div>
         <div className="min-w-3 flex-1 max-sm:hidden" />
@@ -253,7 +330,7 @@ export function BuilderHeader({
                     const id = crypto.randomUUID()
                     localStorage.setItem(
                       builderPreviewStorageKey(user.id, selectedOrganization.id, id),
-                      JSON.stringify(document),
+                      JSON.stringify({ document, routePrefix: routePrefix ?? null }),
                     )
                     window.open(
                       `/preview?document=${id}`,
@@ -366,6 +443,53 @@ export function BuilderHeader({
           </DropdownMenu>
         </div>
       </AppHeader>
+      <Dialog open={routeDialogOpen} onOpenChange={(open) => {
+        if (routeBusy) return
+        if (open) {
+          setRouteDialogRequested(true)
+          setRouteDraft(routePrefix?.replace(/^\/+|\/+$/g, "") ?? "")
+          setRouteError("")
+        } else {
+          setRouteDialogRequested(false)
+          if (projectId) setDismissedRoutePromptProject(projectId)
+        }
+      }}>
+        <DialogContent className="builder-ui gap-5">
+          <DialogHeader>
+            <DialogTitle>Defina o caminho do projeto</DialogTitle>
+            <DialogDescription>Escolha um prefixo para as páginas públicas ou mantenha o projeto sem prefixo.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => {
+            event.preventDefault()
+            const segment = routeDraft.trim().replace(/^\/+|\/+$/g, "")
+            if (segment) void saveRoutePrefix(`/${segment}`)
+          }} className="space-y-4">
+            <Field>
+              <FieldLabel htmlFor="project-route-prefix">Prefixo</FieldLabel>
+              <Input
+                id="project-route-prefix"
+                autoFocus
+                value={routeDraft}
+                onChange={(event) => setRouteDraft(event.target.value)}
+                placeholder="ex.: admin"
+                maxLength={100}
+                disabled={routeBusy}
+                aria-describedby="project-route-prefix-help"
+              />
+              <FieldDescription id="project-route-prefix-help">Informe um segmento, como <code>/admin</code>. O caminho só fica público após a publicação.</FieldDescription>
+            </Field>
+            {routeError && <p role="alert" className="text-sm text-destructive">{routeError}</p>}
+            <DialogFooter className="flex-row flex-wrap">
+              <Button type="button" variant="ghost" disabled={routeBusy} onClick={() => void saveRoutePrefix(null)}>
+                Sem prefixo
+              </Button>
+              <Button type="submit" disabled={routeBusy || !routeDraft.trim()}>
+                {routeBusy ? "Salvando…" : "Salvar caminho"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <div className="builder-ui glass-subtle glass-toolbar flex h-10 shrink-0 items-center justify-between border-b bg-card px-3 xl:hidden">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-primary" />

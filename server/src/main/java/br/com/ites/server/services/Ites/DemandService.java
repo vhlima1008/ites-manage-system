@@ -72,9 +72,13 @@ public class DemandService {
         access.require(userId, "demands.read");
         return jdbc.queryForList("""
                 SELECT d.id,d.code,d.service,d.description,d.urgency,d.status,d.review_notes,d.created_at,
-                       u.first_name,u.last_name,u.email,o.name AS organization_name
-                FROM demands d JOIN users u ON u.id=d.requester_id
+                       d.capacity,d.capacity_other,
+                       COALESCE(NULLIF(concat_ws(' ',u.first_name,u.last_name),''),d.requester_name_snapshot) AS requester_name,
+                       COALESCE(d.requester_email_snapshot,u.email) AS requester_email,
+                       intake.answers::text AS public_answers,o.name AS organization_name
+                FROM demands d LEFT JOIN users u ON u.id=d.requester_id
                 LEFT JOIN organizations o ON o.id=d.organization_id
+                LEFT JOIN public_demand_intakes intake ON intake.demand_id=d.id
                 WHERE (CAST(? AS text) IS NULL OR d.status=?) ORDER BY d.created_at DESC LIMIT 100
                 """, status, status);
     }

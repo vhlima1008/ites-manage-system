@@ -28,11 +28,6 @@ export const apiPaths = {
     accounts: `${API_AUTH_BROWSER}/accounts`,
     switchAccount: `${API_AUTH_BROWSER}/switch`,
 
-    signupStart: `${API_AUTH_BROWSER}/signup/start`,
-    signupResend: `${API_AUTH_BROWSER}/signup/resend`,
-    signupVerify: `${API_AUTH_BROWSER}/signup/verify`,
-    signupComplete: `${API_AUTH_BROWSER}/signup/complete`,
-
     forgotPassword: `${API_AUTH_BROWSER}/password/forgot`,
     resetVerify: `${API_AUTH}/password/reset/verify`,
     resetPassword: `${API_AUTH_BROWSER}/password/reset`,
@@ -62,6 +57,7 @@ export const apiPaths = {
 
   /** Retorna o endpoint de um projeto específico. */
   project: (id: string): string => projectPath(id),
+  projectRoutePrefix: (id: string): string => `${projectPath(id)}/route-prefix`,
 
   projectRevisions: (id: string): string => `${projectPath(id)}/revisions`,
   projectRevisionRestore: (id: string, revisionId: string): string =>

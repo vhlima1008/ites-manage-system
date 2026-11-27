@@ -1,9 +1,9 @@
 {
   "id": "register-classic",
-  "name": "Cadastro — Clássico",
+  "name": "Cadastro desativado — Clássico",
   "category": "register",
   "variant": "classic",
-  "description": "Bloco editável com conteúdo de exemplo em português.",
+  "description": "Bloco legado de cadastro. Exibe orientação de acesso e não cria contas.",
   "editableProperties": [
     "title",
     "description",

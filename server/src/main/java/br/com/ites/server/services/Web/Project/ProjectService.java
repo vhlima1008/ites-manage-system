@@ -2,6 +2,7 @@ package br.com.ites.server.services.Web.Project;
 
 import br.com.ites.server.models.User.UserEntity;
 import br.com.ites.server.models.Web.Theme.ThemeEntity;
+import br.com.ites.server.models.Web.Project.ProjectEntity;
 import br.com.ites.server.repositories.Web.Theme.ThemeRepository;
 import br.com.ites.server.repositories.User.UserRepository;
 import br.com.ites.server.repositories.Web.Project.ProjectRepository;
@@ -19,10 +20,12 @@ import br.com.ites.server.utils.dtos.Web.Project.ProjectResponseDTO;
 import br.com.ites.server.utils.dtos.Web.Project.ProjectSummaryDTO;
 import br.com.ites.server.utils.dtos.Web.Project.RenameProjectDTO;
 import br.com.ites.server.utils.dtos.Web.Project.UpdateProjectDTO;
+import br.com.ites.server.utils.dtos.Web.Project.UpdateProjectRoutePrefixDTO;
 import br.com.ites.server.utils.pagination.PageRequest;
 import br.com.ites.server.utils.pagination.PageResponse;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -31,9 +34,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Map;
@@ -45,6 +50,14 @@ public class ProjectService {
 
     private static final int MAX_DOCUMENT_BYTES = 10_000_000;
     private static final int MAX_DEPTH = 64;
+    private static final int MAX_ROUTE_PREFIX_SEGMENT = 100;
+    private static final Set<String> RESERVED_ROUTE_PREFIXES = Set.of(
+            "/api", "/p", "/public", "/editor", "/preview", "/administracao",
+            "/auth", "/login", "/entrar", "/cadastro", "/esqueci-senha",
+            "/redefinir-senha", "/conta", "/account", "/accounts", "/convite",
+            "/projects", "/projetos", "/themes", "/temas", "/publications",
+            "/publicacoes", "/publication", "/organizations", "/organizacoes", "/orgs",
+            "/institucional", "/ites");
 
     private final ProjectRepository projects;
     private final ProjectRevisionRepository revisions;
@@ -88,14 +101,18 @@ public class ProjectService {
         activeOwner(ownerId);
         UUID organizationId = organizationId(ownerId, selectedOrganizationId, PermissionAction.PROJECT_CREATE);
         String projectName = validName(request.name());
-        validateDocument(request.document(), organizationId, null);
-        JsonNode routeBlueprint = routeBlueprint(request.document());
+        if (request.document() == null || !request.document().isObject())
+            throw badRequest("Documento do projeto inválido");
+        ObjectNode document = ((ObjectNode) request.document()).deepCopy();
+        ensureRootPageId(document);
+        validateDocument(document, organizationId, null);
+        JsonNode routeBlueprint = routeBlueprint(document);
 
-        if (!projectName.equals(request.document().get("name").asText()))
+        if (!projectName.equals(document.get("name").asText()))
             throw badRequest("O nome do projeto deve corresponder ao nome do documento");
 
-        ThemeEntity theme = linkedTheme(organizationId, ownerId, request.document());
-        var project = projects.insert(ownerId, organizationId, projectName, request.document(), routeBlueprint,
+        ThemeEntity theme = linkedTheme(organizationId, ownerId, document);
+        var project = projects.insert(ownerId, organizationId, projectName, document, routeBlueprint,
                 theme == null ? null : theme.getId());
         revisions.createDraft(project.getId(), project.getRevision(), serialize(project.getDocument()),
                 serialize(project.getRouteBlueprint()), ownerId);
@@ -137,11 +154,15 @@ public class ProjectService {
                 .orElseThrow(ProjectService::notFound);
         if (previous.getRevision() != request.revision())
             throw missingOrConflict(organizationId, projectId);
-        validateDocument(request.document(), organizationId, previous.getDocument(), Set.of());
-        JsonNode routeBlueprint = routeBlueprint(request.document());
-        String name = validName(request.document().get("name").asText());
-        String encoded = serialize(request.document());
-        ThemeEntity theme = linkedTheme(organizationId, ownerId, request.document());
+        if (request.document() == null || !request.document().isObject())
+            throw badRequest("Documento do projeto inválido");
+        ObjectNode document = ((ObjectNode) request.document()).deepCopy();
+        ensureRootPageId(document);
+        validateDocument(document, organizationId, previous.getDocument(), Set.of());
+        JsonNode routeBlueprint = routeBlueprint(document);
+        String name = validName(document.get("name").asText());
+        String encoded = serialize(document);
+        ThemeEntity theme = linkedTheme(organizationId, ownerId, document);
 
         int changed = writes.updateDocument(organizationId, projectId, request.revision(), name, encoded, serialize(routeBlueprint), theme == null ? null : theme.getId());
 
@@ -202,6 +223,7 @@ public class ProjectService {
             origins.set(region, origin.deepCopy());
         }
         mutableDocument.set("regionOrigins", origins);
+        ensureRootPageId(mutableDocument);
         validateDocument(document, organizationId, previous.getDocument(), request.regions());
         JsonNode routeBlueprint = routeBlueprint(document);
         String name = validName(document.path("name").asText());
@@ -258,6 +280,49 @@ public class ProjectService {
         return get(ownerId, selectedOrganizationId, projectId);
     }
 
+    @Transactional
+    public ProjectResponseDTO updateRoutePrefix(UUID ownerId, UUID selectedOrganizationId,
+            UUID projectId, UpdateProjectRoutePrefixDTO request) {
+        activeOwner(ownerId);
+        UUID organizationId = organizationId(ownerId, selectedOrganizationId);
+        requireProject(ownerId, organizationId, projectId, PermissionAction.PROJECT_UPDATE);
+        authorization.requireResource(ownerId, organizationId, PermissionAction.PROJECT_READ,
+                GrantScopeType.PROJECT, projectId);
+        validRevision(request.revision());
+
+        ProjectEntity current = projects.findByIdAndOrganization_Id(projectId, organizationId)
+                .orElseThrow(ProjectService::notFound);
+        if (current.getRevision() != request.revision())
+            throw missingOrConflict(organizationId, projectId);
+
+        boolean root = "ROOT".equals(current.getSiteRole());
+        if (root && request.routePrefix() != null && !"/".equals(request.routePrefix().strip()))
+            throw badRequest("O prefixo do projeto raiz é /");
+        String routePrefix = root ? "/" : normalizeRoutePrefix(request.routePrefix());
+        if (routePrefix != null && RESERVED_ROUTE_PREFIXES.contains(routePrefix))
+            throw badRequest("Este caminho é reservado pela plataforma");
+        if (routePrefix != null) {
+            projects.lockRoutePrefix(routePrefix);
+            if (projects.routePrefixInUseByAnotherProject(routePrefix, projectId))
+                throw routePrefixConflict();
+        }
+
+        int changed;
+        try {
+            changed = writes.updateRoutePrefix(organizationId, projectId, request.revision(), routePrefix);
+        } catch (DuplicateKeyException exception) {
+            throw routePrefixConflict();
+        }
+        if (changed == 0) throw missingOrConflict(organizationId, projectId);
+
+        ProjectEntity updated = projects.findByIdAndOrganization_Id(projectId, organizationId)
+                .orElseThrow(() -> missingOrConflict(organizationId, projectId));
+        revisions.createDraft(projectId, updated.getRevision(), serialize(updated.getDocument()),
+                serialize(updated.getRouteBlueprint()), ownerId);
+        auditEvents.append(organizationId, ownerId, "PROJECT_ROUTE_PREFIX_UPDATED", "PROJECT", projectId);
+        return ProjectResponseDTO.from(updated);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<ProjectRevisionRepository.DraftRevision> revisions(
             UUID actorId, UUID selectedOrganizationId, UUID projectId, int page, int size) {
@@ -281,6 +346,8 @@ public class ProjectService {
         var snapshot = revisions.findDraft(organizationId, projectId, revisionId)
                 .orElseThrow(ProjectService::notFound);
         JsonNode document = readSnapshot(snapshot.documentJson());
+        if (!document.isObject()) throw badRequest("Documento do projeto inválido");
+        ensureRootPageId((ObjectNode) document);
         // O snapshot já foi persistido para este projeto; compare-o com os modelos imutáveis do tenant,
         // mas não com a versão atual, pois a restauração pode reverter uma adoção ou página vinculada.
         validateDocument(document, organizationId, null);
@@ -365,6 +432,47 @@ public class ProjectService {
         if (normalized.length() > 150) throw badRequest("O nome deve ter no máximo 150 caracteres");
 
         return normalized;
+    }
+
+    private static void ensureRootPageId(ObjectNode document) {
+        JsonNode pages = document.path("pages");
+        if (!pages.isArray() || pages.isEmpty()) return;
+        String configuredId = document.path("rootPageId").asText();
+        for (JsonNode page : pages)
+            if (!configuredId.isBlank() && configuredId.equals(page.path("id").asText())) return;
+
+        String rootPageId = "";
+        for (JsonNode page : pages) {
+            if (page.path("parentPageId").asText().isBlank()) {
+                rootPageId = page.path("id").asText();
+                if (!rootPageId.isBlank()) break;
+            }
+        }
+        if (rootPageId.isBlank()) rootPageId = pages.get(0).path("id").asText();
+        if (!rootPageId.isBlank()) document.put("rootPageId", rootPageId);
+    }
+
+    private static String normalizeRoutePrefix(String value) {
+        if (value == null || value.isBlank()) return null;
+        String segment = value.strip();
+        if (segment.startsWith("/")) segment = segment.substring(1);
+        if (segment.endsWith("/")) segment = segment.substring(0, segment.length() - 1);
+        if (segment.isBlank()) return null;
+        if (segment.contains("/") || segment.contains("\\") || segment.contains("?") || segment.contains("#"))
+            throw badRequest("Informe somente um segmento de rota");
+        String normalized = Normalizer.normalize(segment, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
+        if (normalized.isBlank() || normalized.length() > MAX_ROUTE_PREFIX_SEGMENT)
+            throw badRequest("Prefixo de rota inválido");
+        return "/" + normalized;
+    }
+
+    private static ResponseStatusException routePrefixConflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT,
+                "Este prefixo já está em uso por outro projeto");
     }
 
     private String serialize(JsonNode document) {
@@ -468,6 +576,10 @@ public class ProjectService {
             blockContracts.validate(footer);
         }
         if (!pageIds.contains(activePageId.asText())) throw badRequest("Página ativa inválida");
+        JsonNode rootPageId = document.get("rootPageId");
+        if (rootPageId != null && !rootPageId.isNull()
+                && (!rootPageId.isTextual() || !pageIds.contains(rootPageId.asText())))
+            throw badRequest("Página inicial do projeto inválida");
         br.com.ites.server.services.Web.Publication.FormFieldSchema.validateDocument(document);
         validateTemplateComposition(document, organizationId, previousDocument, explicitlyAdoptedRegions);
     }

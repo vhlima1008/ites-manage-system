@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import br.com.ites.server.services.User.Auth.AccountProvisioningService;
+import br.com.ites.server.services.User.Auth.AuthService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,11 +29,11 @@ import tools.jackson.databind.ObjectMapper;
     "auth.refresh-reuse-grace=PT0S"
 })
 class ItesFlowTests {
-    private static final AtomicInteger IP_SEQUENCE = new AtomicInteger();
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
-    @Autowired RecordingMailGateway.Inbox inbox;
+    @Autowired AccountProvisioningService accounts;
+    @Autowired AuthService auth;
     @Autowired br.com.ites.server.services.Ites.InstitutionalHomeProvisioner institutionalHome;
     @Autowired br.com.ites.server.services.Ites.RootProjectProvisioner rootProvisioner;
 
@@ -234,18 +235,11 @@ class ItesFlowTests {
                 .andExpect(status().isBadRequest());
     }
 
-    private String register() throws Exception {
-        String email="ites-"+UUID.randomUUID()+"@example.invalid";
-        int sequence=IP_SEQUENCE.incrementAndGet();
-        String ip="127.0.3."+(sequence%250+1);
-        mvc.perform(post("/auth/signup/start").with(request -> { request.setRemoteAddr(ip); return request; }).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("email",email)))).andExpect(status().isAccepted());
-        String token=inbox.token(email,"Confirme seu e-mail");
-        String body=json.writeValueAsString(Map.of("token",token,"firstName","Pessoa","lastName","Teste",
-                "password","StrongPass1!","acceptTerms",true));
-        JsonNode result=json.readTree(mvc.perform(post("/auth/signup/complete").with(request -> { request.setRemoteAddr(ip); return request; }).contentType(MediaType.APPLICATION_JSON)
-                .content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-        return "Bearer "+result.get("accessToken").asText();
+    private String register() {
+        String email = "ites-" + UUID.randomUUID() + "@example.invalid";
+        return "Bearer "
+                + TestAccounts.provision(accounts, auth, email, "Pessoa", "Teste")
+                        .accessToken();
     }
 
     private UUID userId(String bearer) throws Exception {

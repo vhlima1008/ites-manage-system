@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useAuth } from "@/context/auth/auth.context"
+import { useOrganization } from "@/context/organization/organization.context"
 import { ItesWorkAreaLayout } from "./components/ItesWorkAreaLayout"
 import "./ites.css"
 
@@ -8,6 +9,7 @@ type Demand = { id: string; code: string; description: string; status: string; s
 
 export default function DemandsPage() {
   const { accessToken } = useAuth()
+  const { refreshOrganizations } = useOrganization()
   const [demands, setDemands] = useState<Demand[]>([])
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [organizationId, setOrganizationId] = useState("")
@@ -33,7 +35,12 @@ export default function DemandsPage() {
     if (!response.ok) { setMessage("Não foi possível cadastrar a organização."); return }
     const organization = await response.json() as Organization
     setOrganizations(current => [...current, organization]); setOrganizationId(organization.id); setOrganizationName(""); setEconomicSector("")
-    setMessage("Organização cadastrada.")
+    try {
+      await refreshOrganizations()
+      setMessage("Organização cadastrada.")
+    } catch {
+      setMessage("Organização cadastrada. Atualize a página para usar esse workspace no editor.")
+    }
   }
   async function submit(event: FormEvent) {
     event.preventDefault()

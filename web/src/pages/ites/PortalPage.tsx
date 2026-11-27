@@ -1,36 +1,75 @@
-import { Link } from "react-router-dom"
 import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
 import { PageContent } from "@/pages/editor/components/PageContent"
 import { defaultProjectTheme, themeVariables } from "@/pages/editor/lib/project-theme"
 import { definitions } from "@/utils/blocks"
 import type { BuilderDocument } from "@/pages/editor/lib/document"
-import { useAuth } from "@/context/auth/auth.context"
-import "./ites.css"
 
 export default function PortalPage() {
-  const { accessToken } = useAuth()
   const [published, setPublished] = useState<BuilderDocument | null>(null)
   const [unavailable, setUnavailable] = useState(false)
-  const [rootProject, setRootProject] = useState<{ token: string; id: string } | null>(null)
+
   useEffect(() => {
+    let active = true
     fetch("/api/ites/pages/inicio")
-      .then(response => response.ok ? response.json() : null)
-      .then((result: { document: string } | null) => {
-        if (!result) { setUnavailable(true); return }
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Publicação indisponível")
+        return response.json() as Promise<{ document: string }>
+      })
+      .then((result) => {
         const raw = JSON.parse(result.document) as BuilderDocument
-        setPublished({ ...raw, pages: raw.pages.map(page => ({ ...page, blocks: page.blocks.map(block => ({ ...block, props: { ...definitions.get(block.definitionId)?.defaults, ...block.props } })) })) })
-      }).catch(() => { setPublished(null); setUnavailable(true) })
+        const document = {
+          ...raw,
+          pages: raw.pages.map((page) => ({
+            ...page,
+            blocks: page.blocks.map((block) => ({
+              ...block,
+              props: { ...definitions.get(block.definitionId)?.defaults, ...block.props },
+            })),
+          })),
+        }
+        const pageId = typeof document.rootPageId === "string"
+          ? document.rootPageId
+          : document.activePageId
+        if (!document.pages.some((page) => page.id === pageId))
+          throw new Error("A publicação não contém a página inicial.")
+        if (active) {
+          setPublished(document)
+          setUnavailable(false)
+        }
+      })
+      .catch(() => { if (active) setUnavailable(true) })
+    return () => { active = false }
   }, [])
-  useEffect(() => {
-    if (!accessToken) return
-    fetch("/api/ites/site/root", { headers: { Authorization: `Bearer ${accessToken}` } })
-      .then(response => response.ok ? response.json() as Promise<{ projectId: string }> : null)
-      .then(root => { if (root) setRootProject({ token: accessToken, id: root.projectId }) })
-      .catch(() => {})
-  }, [accessToken])
-  const canEditPages = Boolean(accessToken && rootProject?.token === accessToken)
-  return <main className="ites-page">
-    <header className="ites-header"><strong>ITES · IFRJ Niterói</strong><nav>{canEditPages && <Link to={`/editor/${rootProject!.id}`}>Editar página inicial</Link>}<Link to="/entrar">Entrar</Link><Link to="/cadastro">Solicitar acesso</Link><Link to="/demandas">Minhas demandas</Link></nav></header>
-    {published?.pages[0] ? <div className="builder-authored-content" style={themeVariables(published.theme ?? defaultProjectTheme())}><PageContent page={published.pages[0]} /></div> : <section className="ites-card" role="status"><h1>{unavailable ? "Portal temporariamente indisponível" : "Carregando portal institucional…"}</h1><p>{unavailable ? "A equipe responsável está verificando a publicação institucional." : ""}</p><Link to="/entrar">Acessar a plataforma</Link></section>}
-  </main>
+
+  const rootPageId = typeof published?.rootPageId === "string"
+    ? published.rootPageId
+    : published?.activePageId
+  const rootPage = published?.pages.find((page) => page.id === rootPageId)
+
+  if (!rootPage || !published) {
+    return (
+      <main className="grid min-h-svh place-items-center bg-background px-6 text-foreground">
+        <section className="max-w-md space-y-3 text-center" role="status">
+          <h1 className="text-2xl font-semibold">
+            {unavailable ? "Portal temporariamente indisponível" : "Carregando portal institucional…"}
+          </h1>
+          {unavailable && <p className="text-muted-foreground">A publicação institucional não está disponível no momento.</p>}
+          {unavailable && <Link className="text-primary underline underline-offset-4" to="/entrar">Entrar na plataforma</Link>}
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main className="builder-authored-content min-h-svh bg-background text-foreground" style={themeVariables(published.theme ?? defaultProjectTheme())}>
+      <PageContent
+        page={rootPage}
+        navbar={published.navbar}
+        footer={published.footer}
+        document={published}
+        projectId=""
+      />
+    </main>
+  )
 }

@@ -45,6 +45,14 @@ public class ProjectWriteRepository {
                 revision);
     }
 
+    public int updateRoutePrefix(UUID organizationId, UUID projectId, long revision, String routePrefix) {
+        return jdbc.update("""
+                UPDATE projects SET route_prefix = ?, route_prefix_configured = true,
+                    revision = revision + 1, updated_at = LOCALTIMESTAMP
+                WHERE id = ? AND organization_id = ? AND revision = ?
+                """, routePrefix, projectId, organizationId, revision);
+    }
+
     public int delete(UUID organizationId, UUID projectId) {
         return jdbc.update(
                 "DELETE FROM projects WHERE id = ? AND organization_id = ?", projectId, organizationId);

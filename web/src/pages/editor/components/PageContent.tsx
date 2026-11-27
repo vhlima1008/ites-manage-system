@@ -11,35 +11,79 @@ import { ProjectNavbarEditor } from "./Canvas"
 import type { CSSProperties, Dispatch } from "react"
 import type { Action, Block, BuilderDocument, Page } from "../lib/document"
 
-export function resolveNavbarProps(navbar: Block, document: BuilderDocument, projectId?: string, routeSearch = "") {
+export function resolveNavbarProps(navbar: Block, document: BuilderDocument, projectId?: string, routeSearch = "", routePrefix?: string | null) {
   if (!definitions.has(navbar.definitionId)) return navbar.props
+  const rootPage = document.pages.find((candidate) => candidate.id === document.rootPageId)
+    ?? document.pages.find((candidate) => !candidate.parentPageId)
+    ?? document.pages[0]
+
+  function canonicalPath(target: Page) {
+    const ancestry: Page[] = []
+    const visited = new Set<string>()
+    let current: Page | undefined = target
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id)
+      ancestry.unshift(current)
+      current = current.parentPageId
+        ? document.pages.find((candidate) => candidate.id === current?.parentPageId)
+        : undefined
+    }
+    const fullPath = ancestry.map((page) => page.slug).join("/")
+    const rootIndex = rootPage ? ancestry.findIndex((page) => page.id === rootPage.id) : -1
+    const relativePath = target.id === rootPage?.id
+      ? ""
+      : rootIndex >= 0
+        ? ancestry.slice(rootIndex + 1).map((page) => page.slug).join("/")
+        : fullPath
+    return { fullPath, relativePath }
+  }
+
   return {
     ...navbar.props,
     items: (navbar.props.items ?? []).map((item) => {
       if (!item.href.startsWith("page:")) return item
       const target = document.pages.find((candidate) => candidate.id === item.href.slice(5))
       if (!target) return item
-      const parts: string[] = []
-      let current: Page | undefined = target
-      while (current) {
-        parts.unshift(current.slug)
-        current = current.parentPageId ? document.pages.find((candidate) => candidate.id === current?.parentPageId) : undefined
+      const { fullPath, relativePath } = canonicalPath(target)
+
+      // The existing /p/{key} endpoint consumes the full routeBlueprint path.
+      if (projectId?.startsWith("p/"))
+        return { ...item, href: `/${projectId}/${fullPath}` }
+
+      const prefixConfigured = routePrefix !== undefined && routePrefix !== null
+      const prefix = routePrefix?.replace(/^\/+|\/+$/g, "") ?? ""
+      const isPreview = projectId === undefined || projectId === "preview"
+      if (isPreview) {
+        const path = [prefix, relativePath].filter(Boolean).join("/")
+        return { ...item, href: `/preview${path ? `/${path}` : ""}${routeSearch}` }
       }
-      return { ...item, href: `/${projectId ?? "preview"}/${parts.join("/")}${projectId === "preview" ? routeSearch : ""}` }
+
+      if (projectId === "") {
+        return { ...item, href: relativePath ? `/${relativePath}` : "/" }
+      }
+
+      if (prefixConfigured) {
+        const path = [prefix, relativePath].filter(Boolean).join("/")
+        return { ...item, href: path ? `/${path}` : "/" }
+      }
+
+      // Projects without a published alias keep their editor-local route.
+      return { ...item, href: `/${projectId}/${fullPath}` }
     }),
   }
 }
 
-export function NavbarLayer({ navbar, document, projectId, routeSearch, themeStyle }: {
+export function NavbarLayer({ navbar, document, projectId, routeSearch, routePrefix, themeStyle }: {
   navbar: Block
   document: BuilderDocument
   projectId?: string
   routeSearch?: string
+  routePrefix?: string | null
   themeStyle?: CSSProperties
 }) {
   const navbarDefinition = navbar ? definitions.get(navbar.definitionId) : undefined
   const Navbar = navbarDefinition?.component
-  const navbarProps = resolveNavbarProps(navbar, document, projectId, routeSearch)
+  const navbarProps = resolveNavbarProps(navbar, document, projectId, routeSearch, routePrefix)
   if (!Navbar) return null
   return (
     <BlockFrame
@@ -67,12 +111,13 @@ function FooterLayer({ footer, themeStyle }: { footer: Block; themeStyle?: CSSPr
   )
 }
 
-export function PageContent({ page, navbar, footer, projectId, routeSearch, document, editorMode = false, onEditNavbar, dispatch, themeStyle, selectedNavbar, onSelectNavbar, inlineSelection, inlineEditing, onInlineSelect, onInlineStart, onInlineCommit, onInlineCancel }: {
+export function PageContent({ page, navbar, footer, projectId, routeSearch, routePrefix, document, editorMode = false, onEditNavbar, dispatch, themeStyle, selectedNavbar, onSelectNavbar, inlineSelection, inlineEditing, onInlineSelect, onInlineStart, onInlineCommit, onInlineCancel }: {
   page: Page
   navbar?: Block
   footer?: Block
   projectId?: string
   routeSearch?: string
+  routePrefix?: string | null
   document?: BuilderDocument
   editorMode?: boolean
   onEditNavbar?: () => void
@@ -89,8 +134,8 @@ export function PageContent({ page, navbar, footer, projectId, routeSearch, docu
 }) {
   const seen = new Set<string>()
   return <>
-    {navbar && document && editorMode && dispatch && onEditNavbar && <ProjectNavbarEditor block={{ ...navbar, props: resolveNavbarProps(navbar, document, projectId, routeSearch) }} dispatch={dispatch} onEdit={onEditNavbar} selected={!!selectedNavbar} onSelect={() => onSelectNavbar?.()} inlineSelection={inlineSelection ?? null} inlineEditing={inlineEditing ?? null} onInlineSelect={onInlineSelect ?? (() => {})} onInlineStart={onInlineStart ?? (() => {})} onInlineCommit={onInlineCommit ?? (() => {})} onInlineCancel={onInlineCancel ?? (() => {})} themeStyle={themeStyle} />}
-    {navbar && document && !editorMode && <NavbarLayer navbar={navbar} document={document} projectId={projectId} routeSearch={routeSearch} themeStyle={themeStyle} />}
+    {navbar && document && editorMode && dispatch && onEditNavbar && <ProjectNavbarEditor block={{ ...navbar, props: resolveNavbarProps(navbar, document, projectId, routeSearch, routePrefix) }} dispatch={dispatch} onEdit={onEditNavbar} selected={!!selectedNavbar} onSelect={() => onSelectNavbar?.()} inlineSelection={inlineSelection ?? null} inlineEditing={inlineEditing ?? null} onInlineSelect={onInlineSelect ?? (() => {})} onInlineStart={onInlineStart ?? (() => {})} onInlineCommit={onInlineCommit ?? (() => {})} onInlineCancel={onInlineCancel ?? (() => {})} themeStyle={themeStyle} />}
+    {navbar && document && !editorMode && <NavbarLayer navbar={navbar} document={document} projectId={projectId} routeSearch={routeSearch} routePrefix={routePrefix} themeStyle={themeStyle} />}
     {page.blocks.length ? (
     page.blocks.map((block) => {
       const definition = definitions.get(block.definitionId)

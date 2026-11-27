@@ -30,35 +30,14 @@ public class AuthMailer {
         this.baseUrl = baseUrl;
     }
 
-    public void signup(String email, String token) {
-        send(
-                email,
-                "Confirme seu e-mail",
-                "Crie sua conta",
-                "Confirme este endereço para concluir seu cadastro no ITES.",
-                "Confirmar cadastro",
-                link("/cadastro/confirmar", token));
-    }
-
     public void organizationInvitation(String email, String organizationName, String token) {
         send(
                 email,
                 "Convite para uma organização",
                 "Você foi convidado para " + organizationName,
-                "Entre ou crie sua conta com este endereço para aceitar o convite.",
-                "Aceitar convite",
+                "Entre com a conta associada a este endereço para aceitar o convite.",
+                "Entrar para aceitar convite",
                 link("/convite/aceitar", token));
-    }
-
-    public void accountExists(String email) {
-        send(
-                email,
-                "Você já tem uma conta",
-                "Conta existente",
-                "Recebemos um pedido de cadastro para este endereço. Se foi você, entre ou recupere"
-                        + " sua senha.",
-                "Entrar",
-                baseUrl + "/entrar");
     }
 
     public void reset(String email, String token) {

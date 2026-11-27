@@ -6,28 +6,38 @@ import type { PublicPage } from "@/services/projects/publication.service"
 import { parsePublishedThemePreference, publishedThemeStorageKey, resolvePublishedThemeMode } from "./lib/published-theme"
 
 const fallbackTheme = defaultProjectTheme()
+type ResolvedPublicPage = PublicPage & {
+  navigationProjectId: string
+  routePrefix: string | null
+  eventPath: string
+}
+type PublicRouteResolution = { publicKey: string; pagePath: string }
+type PublicLoadState = { routeIdentity: string; page: ResolvedPublicPage | null; error: boolean }
 
 export default function PublicSitePage() {
   const { key = "" } = useParams()
   const location = useLocation()
-  const [page, setPage] = useState<PublicPage | null>(null)
-  const [error, setError] = useState(false)
+  const routeIdentity = `${location.key}:${location.pathname}`
+  const [loadState, setLoadState] = useState<PublicLoadState | null>(null)
+  const page = loadState?.routeIdentity === routeIdentity ? loadState.page : null
+  const error = loadState?.routeIdentity === routeIdentity && loadState.error
+  const themeKey = page?.publicKey ?? key
   const [storedPreference, setStoredPreference] = useState(() => ({
-    key,
-    value: parsePublishedThemePreference(localStorage.getItem(publishedThemeStorageKey(key))),
+    key: "",
+    value: parsePublishedThemePreference(localStorage.getItem(publishedThemeStorageKey(""))),
   }))
-  const preference = storedPreference.key === key
+  const preference = storedPreference.key === themeKey
     ? storedPreference.value
-    : parsePublishedThemePreference(localStorage.getItem(publishedThemeStorageKey(key)))
+    : parsePublishedThemePreference(localStorage.getItem(publishedThemeStorageKey(themeKey)))
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches)
   const mode = resolvePublishedThemeMode(preference, systemDark)
   const publishedTheme = page?.document.theme ?? fallbackTheme
   const activeTheme = useMemo(() => ({ ...publishedTheme, mode }), [publishedTheme, mode])
   useEffect(() => {
-    const storageKey = publishedThemeStorageKey(key)
+    const storageKey = publishedThemeStorageKey(themeKey)
     const onStorage = (event: StorageEvent) => {
       if (event.key === storageKey) {
-        setStoredPreference({ key, value: parsePublishedThemePreference(event.newValue) })
+        setStoredPreference({ key: themeKey, value: parsePublishedThemePreference(event.newValue) })
       }
     }
     const media = window.matchMedia("(prefers-color-scheme: dark)")
@@ -35,7 +45,7 @@ export default function PublicSitePage() {
     const onToggleTheme = () => {
       const next = document.documentElement.classList.contains("dark") ? "light" : "dark"
       localStorage.setItem(storageKey, next)
-      setStoredPreference({ key, value: next })
+      setStoredPreference({ key: themeKey, value: next })
     }
     media.addEventListener("change", onSystemChange)
     window.addEventListener("storage", onStorage)
@@ -45,7 +55,7 @@ export default function PublicSitePage() {
       window.removeEventListener("storage", onStorage)
       window.removeEventListener("builder:toggle-theme", onToggleTheme)
     }
-  }, [key])
+  }, [themeKey])
   useLayoutEffect(() => {
     if (!page || error) return
     const root = document.documentElement
@@ -70,17 +80,50 @@ export default function PublicSitePage() {
   }, [page, error, mode, activeTheme])
   useEffect(() => {
     let current = true
-    const path = location.pathname.slice(`/p/${key}`.length)
-    fetch(`/api/public/${encodeURIComponent(key)}${path}`)
-      .then((response) => { if (!response.ok) throw new Error(); return response.json() as Promise<PublicPage> })
-      .then((result) => { if (current) { setPage(result); setError(false) } })
-      .catch(() => { if (current) setError(true) })
+    const requestIdentity = routeIdentity
+    async function load() {
+      let publicKey = key
+      let path = ""
+      let navigationProjectId = `p/${key}`
+      let routePrefix: string | null = null
+      let eventPath = location.pathname.slice(`/p/${key}`.length)
+
+      if (!key) {
+        const response = await fetch(`/api/public/routes/resolve?path=${encodeURIComponent(location.pathname)}`)
+        if (!response.ok) throw new Error()
+        const route = await response.json() as PublicRouteResolution
+        if (!route.publicKey) throw new Error()
+        publicKey = route.publicKey
+        path = route.pagePath.replace(/^\/+|\/+$/g, "")
+        const prefixSegment = location.pathname.split("/").filter(Boolean)[0]
+        if (!prefixSegment) throw new Error()
+        routePrefix = `/${prefixSegment}`
+        navigationProjectId = "published-route"
+        eventPath = location.pathname
+      }
+
+      const response = await fetch(`/api/public/${encodeURIComponent(publicKey)}${path ? `/${path}` : ""}`)
+      if (!response.ok) throw new Error()
+      const result = await response.json() as PublicPage
+      if (current) {
+        setLoadState({
+          routeIdentity: requestIdentity,
+          page: { ...result, navigationProjectId, routePrefix, eventPath },
+          error: false,
+        })
+      }
+    }
+    void load().catch(() => {
+      if (current) setLoadState({ routeIdentity: requestIdentity, page: null, error: true })
+    })
     return () => { current = false }
-  }, [key, location.pathname])
+  }, [key, location.pathname, routeIdentity])
   if (error) return <main className="grid min-h-svh place-items-center">Página não encontrada.</main>
   if (!page) return <main className="grid min-h-svh place-items-center">Carregando página…</main>
   const selected = page.document.pages.find((item) => item.id === page.pageId)
   if (!selected) return <main className="grid min-h-svh place-items-center">Página não encontrada.</main>
+  const resolvedPublicKey = page.publicKey
+  const resolvedEventPath = page.eventPath
   async function submitForm(event: React.FormEvent<HTMLElement>) {
     const form = event.target as HTMLFormElement
     const blockId = form.closest<HTMLElement>("[data-block-id]")?.dataset.blockId
@@ -111,7 +154,7 @@ export default function PublicSitePage() {
     if (button) button.disabled = true
     status.textContent = "Enviando…"
     try {
-      const response = await fetch(`/api/public/${encodeURIComponent(key)}/submissions`, {
+      const response = await fetch(`/api/public/${encodeURIComponent(page.publicKey)}/submissions`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pageId: page.pageId, blockId, version: page.version,
           formVersionId: formReference.formVersionId, fields }),
@@ -127,15 +170,15 @@ export default function PublicSitePage() {
     }
   }
   function record(type: "click" | "interaction", target: string) {
-    void fetch(`/api/public/${encodeURIComponent(key)}/interaction`, {
+    void fetch(`/api/public/${encodeURIComponent(resolvedPublicKey)}/interaction`, {
       method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, path: location.pathname.slice(`/p/${key}`.length), target }),
+      body: JSON.stringify({ type, path: resolvedEventPath, target }),
     })
   }
   return <main className="builder-authored-content min-h-svh bg-background" style={themeVariables(activeTheme)} onClick={(event) => {
     const element = (event.target as HTMLElement).closest("a, button, input, select, textarea")
     if (element) record("click", `${element.tagName.toLowerCase()}: ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 120)}`)
   }} onSubmitCapture={(event) => { void submitForm(event) }}>
-    <PageContent page={selected} navbar={page.document.navbar} footer={page.document.footer} document={page.document} projectId={`p/${key}`} routeSearch={location.search} />
+    <PageContent page={selected} navbar={page.document.navbar} footer={page.document.footer} document={page.document} projectId={page.navigationProjectId} routeSearch={location.search} routePrefix={page.routePrefix} />
   </main>
 }

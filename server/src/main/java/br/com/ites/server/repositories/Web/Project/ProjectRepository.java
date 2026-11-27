@@ -91,13 +91,33 @@ public class ProjectRepository {
     }
 
     public Optional<ProjectEntity> findByIdAndOrganization_Id(UUID id, UUID organizationId) {
-        List<ProjectEntity> rows = jdbc.query("SELECT id, owner_id, name, document::text, route_blueprint::text, revision, created_at, updated_at, theme_id, site_role FROM projects WHERE id = ? AND organization_id = ?",
+        List<ProjectEntity> rows = jdbc.query("SELECT id, owner_id, name, document::text, route_blueprint::text, revision, created_at, updated_at, theme_id, site_role, route_prefix, route_prefix_configured FROM projects WHERE id = ? AND organization_id = ?",
                 (rs, row) -> new ProjectEntity(rs.getObject("id", UUID.class), rs.getObject("owner_id", UUID.class),
                         rs.getString("name"), read(rs.getString("document")), read(rs.getString("route_blueprint")),
                         rs.getLong("revision"), rs.getObject("created_at", LocalDateTime.class),
                         rs.getObject("updated_at", LocalDateTime.class), rs.getObject("theme_id", UUID.class),
-                        rs.getString("site_role")), id, organizationId);
+                        rs.getString("site_role"), rs.getString("route_prefix"),
+                        rs.getBoolean("route_prefix_configured")), id, organizationId);
         return rows.stream().findFirst();
+    }
+
+    public boolean routePrefixInUseByAnotherProject(String routePrefix, UUID projectId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM projects
+                    WHERE id <> ? AND route_prefix = ?
+                    UNION ALL
+                    SELECT 1 FROM publications
+                    WHERE project_id <> ? AND active = true AND route_prefix = ?
+                )
+                """, Boolean.class, projectId, routePrefix, projectId, routePrefix));
+    }
+
+    public void lockRoutePrefix(String routePrefix) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", resultSet -> {
+            if (resultSet.next()) return null;
+            throw new IllegalStateException("Não foi possível bloquear o prefixo público");
+        }, routePrefix);
     }
 
     public boolean existsByTheme_Id(UUID themeId) {

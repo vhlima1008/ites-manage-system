@@ -4,36 +4,73 @@ import { PageContent } from "@/pages/editor/components/PageContent"
 import { defaultProjectTheme, themeVariables } from "@/pages/editor/lib/project-theme"
 import { definitions } from "@/utils/blocks"
 import type { BuilderDocument } from "@/pages/editor/lib/document"
-import "./ites.css"
 
 export default function InstitutionalPage() {
   const { slug } = useParams()
   const [document, setDocument] = useState<BuilderDocument | null>(null)
-  const [title, setTitle] = useState("")
-  const [message, setMessage] = useState("")
+  const [unavailable, setUnavailable] = useState(false)
+
   useEffect(() => {
     if (!slug) return
+    let active = true
     fetch(`/api/ites/pages/${encodeURIComponent(slug)}`)
-      .then(async response => { if (!response.ok) throw new Error(); return response.json() as Promise<{ title: string; document: string }> })
-      .then(result => { const raw = JSON.parse(result.document) as BuilderDocument; setDocument({ ...raw, pages: raw.pages.map(page => ({ ...page, blocks: page.blocks.map(block => ({ ...block, props: { ...definitions.get(block.definitionId)?.defaults, ...block.props } })) })) }); setTitle(result.title) })
-      .catch(() => setMessage("Esta página ainda não foi publicada."))
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Página não publicada")
+        return response.json() as Promise<{ document: string }>
+      })
+      .then((result) => {
+        const raw = JSON.parse(result.document) as BuilderDocument
+        const parsed = {
+          ...raw,
+          pages: raw.pages.map((page) => ({
+            ...page,
+            blocks: page.blocks.map((block) => ({
+              ...block,
+              props: { ...definitions.get(block.definitionId)?.defaults, ...block.props },
+            })),
+          })),
+        }
+        const pageId = typeof parsed.rootPageId === "string"
+          ? parsed.rootPageId
+          : parsed.activePageId
+        if (!parsed.pages.some((page) => page.id === pageId))
+          throw new Error("A publicação não contém uma página válida.")
+        if (active) {
+          setDocument(parsed)
+          setUnavailable(false)
+        }
+      })
+      .catch(() => { if (active) setUnavailable(true) })
+    return () => { active = false }
   }, [slug])
+
+  const pageId = typeof document?.rootPageId === "string"
+    ? document.rootPageId
+    : document?.activePageId
+  const page = document?.pages.find((candidate) => candidate.id === pageId)
+
+  if (unavailable) {
+    return (
+      <main className="grid min-h-svh place-items-center bg-background px-6 text-foreground">
+        <section className="max-w-md space-y-3 text-center" role="status">
+          <h1 className="text-2xl font-semibold">Página não encontrada</h1>
+          <p className="text-muted-foreground">Este endereço não está disponível.</p>
+          <Link className="text-primary underline underline-offset-4" to="/">Voltar ao portal</Link>
+        </section>
+      </main>
+    )
+  }
+  if (!document || !page) return <main className="grid min-h-svh place-items-center bg-background text-foreground">Carregando página…</main>
+
   return (
-    <main className="ites-page">
-      <header className="ites-header">
-        <Link to="/">ITES · IFRJ Niterói</Link>
-        <Link to="/demandas">Enviar demanda</Link>
-      </header>
-      <h1>{title}</h1>
-      {message && <p role="status">{message}</p>}
-      {document?.pages[0] && (
-        <div
-          className="builder-authored-content"
-          style={themeVariables(document.theme ?? defaultProjectTheme())}
-        >
-          <PageContent page={document.pages[0]} />
-        </div>
-      )}
+    <main className="builder-authored-content min-h-svh bg-background text-foreground" style={themeVariables(document.theme ?? defaultProjectTheme())}>
+      <PageContent
+        page={page}
+        navbar={document.navbar}
+        footer={document.footer}
+        document={document}
+        projectId=""
+      />
     </main>
   )
 }

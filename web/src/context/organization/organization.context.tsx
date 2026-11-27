@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useState,
+  type FormEvent,
   type ReactNode,
 } from "react"
 import {
+  createOrganizationWorkspace as createOrganizationWorkspaceRequest,
   listOrganizationFeatures,
   listOrganizations,
   ORGANIZATION_PREFERENCE_KEY,
@@ -15,6 +17,16 @@ import {
 } from "@/services/organizations/organization.service"
 import { useAuth } from "@/context/auth/auth.context"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { resolveOrganizationSelection } from "./organization-selection"
 import { organizationViewState } from "./organization-view-state"
 
@@ -27,7 +39,9 @@ type OrganizationContextValue = {
   error: string
   notice: string
   retry: () => void
+  refreshOrganizations: () => Promise<void>
   selectOrganization: (organizationId: string) => void
+  createWorkspace: (name: string) => Promise<OrganizationMembership>
   features: OrganizationFeatureAvailability[]
   featureState: FeatureState
   retryFeatures: () => void
@@ -119,6 +133,24 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     }
   }, [organizations])
 
+  const createWorkspace = useCallback(async (name: string) => {
+    if (!accessToken) throw new Error("Sua sessão expirou. Entre novamente para continuar.")
+    const created = await createOrganizationWorkspaceRequest(accessToken, name)
+    setOrganizations((current) => {
+      const next = [...current.filter((organization) => organization.id !== created.id), created]
+      return next.sort((left, right) => Number(right.isDefault) - Number(left.isDefault)
+        || left.name.localeCompare(right.name))
+    })
+    setSelectedId(created.id)
+    try {
+      localStorage.setItem(ORGANIZATION_PREFERENCE_KEY, created.id)
+      setNotice("")
+    } catch {
+      setNotice("O espaço foi criado, mas não foi possível salvar a seleção neste navegador.")
+    }
+    return created
+  }, [accessToken])
+
   useEffect(() => {
     function syncPreference(event: StorageEvent) {
       if (event.key !== ORGANIZATION_PREFERENCE_KEY) return
@@ -136,6 +168,23 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   }, [organizations])
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), [])
+  const refreshOrganizations = useCallback(async () => {
+    if (!accessToken) return
+    const items = await listOrganizations(accessToken)
+    setOrganizations(items)
+    const savedId = storedPreference()
+    const { selected, invalidSavedPreference } = resolveOrganizationSelection(items, savedId)
+    setSelectedId(selected?.id ?? null)
+    setNotice(invalidSavedPreference
+      ? "A organização salva não está mais disponível. Selecionamos uma organização à qual sua conta tem acesso."
+      : "")
+    try {
+      if (selected) localStorage.setItem(ORGANIZATION_PREFERENCE_KEY, selected.id)
+      else localStorage.removeItem(ORGANIZATION_PREFERENCE_KEY)
+    } catch {
+      setNotice("Não foi possível salvar a preferência de organização neste navegador.")
+    }
+  }, [accessToken])
   const retryFeatures = useCallback(() => setFeatureRetryCount((count) => count + 1), [])
   const selectedOrganization = organizations.find((organization) => organization.id === selectedId) ?? null
   const isCurrentRequest = requestState.token === accessToken && requestState.retryCount === retryCount
@@ -150,12 +199,12 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const features = featureState === "ready" && featureRequest ? featureRequest.items : []
   const error = state === "error" ? "Não foi possível carregar suas organizações." : ""
   const viewState = organizationViewState(state, organizations)
-  const value = { organizations, selectedOrganization, state, error, notice, retry, selectOrganization,
-    features, featureState, retryFeatures }
+  const value = { organizations, selectedOrganization, state, error, notice, retry, refreshOrganizations, selectOrganization,
+    createWorkspace, features, featureState, retryFeatures }
 
   if (viewState === "loading") return <PageLoader />
   if (viewState === "error") return <section role="alert" className="mx-auto flex min-h-svh max-w-lg flex-col items-center justify-center gap-4 px-6 text-center"><p>{error}</p><button type="button" className="rounded-md border px-4 py-2 focus-visible:ring-2 focus-visible:ring-ring" onClick={retry}>Tentar novamente</button></section>
-  if (viewState === "empty") return <section role="status" className="mx-auto flex min-h-svh max-w-lg flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-xl font-semibold">Nenhuma organização disponível</h1><p className="text-muted-foreground">Sua conta ainda não tem vínculo com uma organização. Peça para uma pessoa administradora convidar você.</p></section>
+  if (viewState === "empty") return <OrganizationContext.Provider value={value}><EmptyOrganizationState /></OrganizationContext.Provider>
 
   return <OrganizationContext.Provider value={value}><OrganizationPageBoundary key={`${user?.id ?? ""}:${selectedId ?? ""}`}>{children}</OrganizationPageBoundary></OrganizationContext.Provider>
 }
@@ -168,4 +217,54 @@ export function useOrganization() {
   const context = useContext(OrganizationContext)
   if (!context) throw new Error("useOrganization must be used inside OrganizationProvider")
   return context
+}
+
+function EmptyOrganizationState() {
+  const { createWorkspace } = useOrganization()
+  const [name, setName] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const cleanName = name.trim()
+    if (!cleanName || cleanName.length > 150 || busy) return
+    setBusy(true)
+    setError("")
+    try {
+      await createWorkspace(cleanName)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível criar o workspace.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-svh max-w-lg flex-col items-center justify-center gap-4 px-6">
+      <Empty className="border-0 p-0">
+        <EmptyHeader>
+          <EmptyTitle role="heading" aria-level={1}>Crie seu primeiro workspace</EmptyTitle>
+          <EmptyDescription>Um workspace reúne seus projetos, temas e publicações. Você será seu proprietário.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <form onSubmit={(event) => void submit(event)} className="w-full">
+            <FieldGroup className="gap-3">
+              <Field data-invalid={Boolean(error)}>
+                <FieldLabel htmlFor="first-workspace-name">Nome do workspace</FieldLabel>
+                <Input id="first-workspace-name" name="workspace-name" autoComplete="off"
+                  maxLength={150} value={name} onChange={(event) => setName(event.currentTarget.value)}
+                  aria-invalid={Boolean(error)} aria-describedby={error ? "first-workspace-error" : undefined}
+                  required />
+                {error ? <FieldError id="first-workspace-error">{error}</FieldError> : null}
+              </Field>
+            </FieldGroup>
+            <Button type="submit" disabled={busy || !name.trim()} className="mt-4 w-full">
+              {busy ? "Criando…" : "Criar workspace"}
+            </Button>
+          </form>
+        </EmptyContent>
+      </Empty>
+    </main>
+  )
 }

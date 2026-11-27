@@ -9,7 +9,6 @@ import {
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -31,7 +30,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { ProjectSummary } from "@/types/auth/project.types"
 import { AnimatedBadge } from "@/components/motion/animated-badge"
-import { formatProjectDate } from "../libs/project-list"
 
 type Props = {
   project: ProjectSummary
@@ -52,7 +50,7 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
         <BlocksPreview
           blocks={project.preview.blocks}
           themeStyle={themeVariables(projectTheme)}
-          className="h-40"
+          className="h-36"
           emptyState={<FilePenLine className="size-10 stroke-[1.5]" />}
         />
         {project.publicationActive != null && (
@@ -96,34 +94,28 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
           </DropdownMenu>
         </div>
       </CardContent>
-      <CardHeader className="gap-1 px-4 pt-4 pb-4">
+      <CardHeader className="gap-2 px-4 pt-4 pb-3">
         <CardTitle as="h2" className="min-w-0 text-pretty break-words">
           {project.name}
         </CardTitle>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <span className="text-muted-foreground">
             {project.pageCount} {project.pageCount === 1 ? "página" : "páginas"}
           </span>
           {project.siteRole === "ROOT" ? (
             <Badge variant="outline" className="border-primary/30 bg-primary/10 font-medium text-primary">
-              Página inicial · rota /
+              Página inicial · /
             </Badge>
           ) : null}
         </div>
-        <CardDescription>
-          Atualizado em{" "}
-          <time dateTime={project.updatedAt}>
-            {formatProjectDate(project.updatedAt)}
-          </time>
-        </CardDescription>
       </CardHeader>
       <CardFooter className="px-4">
         <Link
           to={`/editor/${project.id}`}
-          aria-label={`${project.siteRole === "ROOT" ? "Editar página inicial" : "Gerenciar páginas"} do projeto ${project.name}`}
-          className="relative z-10 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Abrir projeto ${project.name}`}
+          className="relative z-10 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          {project.siteRole === "ROOT" ? "Editar página inicial" : "Gerenciar páginas"}
+          Abrir projeto
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </Link>
       </CardFooter>

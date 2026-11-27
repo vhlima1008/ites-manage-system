@@ -182,6 +182,17 @@ export const renameProject = (
     name,
   })
 
+export const updateProjectRoutePrefix = (
+  token: string,
+  id: string,
+  revision: number,
+  routePrefix: string | null,
+): Promise<Project> =>
+  request<Project>(token, apiPaths.projectRoutePrefix(id), "PATCH", {
+    revision,
+    routePrefix,
+  })
+
 /**
  * Exclui um projeto pelo identificador.
  */

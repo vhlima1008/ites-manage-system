@@ -36,7 +36,7 @@ export const editableItems: Record<
     title: "Texto do link",
     description: "Descrição do submenu",
     href: "URL do link",
-    value: "Tipo (nav, login, signup)",
+    value: "Tipo (nav ou login)",
     featureLabels: ["ID do item pai", "Ícone (book, trees, sunset, zap)"],
   },
   footer: { title: "Texto do link", href: "URL do link" },

@@ -1,9 +1,19 @@
-import type { ReactNode } from "react"
-import { ArrowLeft, Boxes, PanelLeft } from "lucide-react"
+import { useState, type FormEvent, type ReactNode } from "react"
+import { ArrowLeft, Boxes, PanelLeft, Plus } from "lucide-react"
 import { PlatformThemeToggle } from "./PlatformThemeToggle"
 import { useOrganization } from "@/context/organization/organization.context"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Popover,
   PopoverContent,
@@ -102,8 +112,34 @@ export function AppHeader({
 }) {
   const isMobile = useIsMobile()
   const { organizations, selectedOrganization, notice, selectOrganization,
-    features, featureState, retryFeatures } = useOrganization()
+    createWorkspace, features, featureState, retryFeatures } = useOrganization()
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
+  const [workspaceName, setWorkspaceName] = useState("")
+  const [workspaceError, setWorkspaceError] = useState("")
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false)
   const unavailableFeatures = features.filter((feature) => !feature.enabled).length
+
+  async function submitWorkspace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const name = workspaceName.trim()
+    if (!name || name.length > 150) {
+      setWorkspaceError("Informe um nome de até 150 caracteres.")
+      return
+    }
+    if (creatingWorkspace) return
+    setCreatingWorkspace(true)
+    setWorkspaceError("")
+    try {
+      await createWorkspace(name)
+      setWorkspaceName("")
+      setCreateWorkspaceOpen(false)
+    } catch (error) {
+      setWorkspaceError(error instanceof Error ? error.message : "Não foi possível criar o workspace.")
+    } finally {
+      setCreatingWorkspace(false)
+    }
+  }
+
   return (
     <header
       className={`builder-ui flex h-16 shrink-0 items-center gap-1 border-b border-border px-2 max-sm:gap-0.5 max-sm:px-1.5 ${compactOnMobile ? "max-sm:h-auto max-sm:min-h-16 max-sm:flex-wrap max-sm:py-2 max-sm:overflow-x-hidden" : ""} ${className}`}
@@ -143,7 +179,18 @@ export function AppHeader({
             <option key={organization.id} value={organization.id}>{organization.name}</option>
           ))}
         </select>
-        {notice ? <span id="organization-selection-notice" role="status" title={notice} className="max-w-28 truncate text-xs text-amber-700 dark:text-amber-300">Organização atualizada</span> : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label="Criar workspace"
+          onClick={() => { setWorkspaceError(""); setCreateWorkspaceOpen(true) }}
+          className="shrink-0 px-2 sm:px-3"
+        >
+          <Plus aria-hidden="true" />
+          <span className="hidden sm:inline">Novo workspace</span>
+        </Button>
+        {notice ? <span id="organization-selection-notice" role="status" title={notice} className="max-w-28 truncate text-xs text-amber-700 dark:text-amber-300">{notice}</span> : null}
         <div className={compactOnMobile ? "max-sm:hidden" : ""}>
         <Popover>
           <PopoverTrigger>
@@ -196,6 +243,44 @@ export function AppHeader({
           <PlatformThemeToggle />
         </div>
       ) : null}
+      <Dialog open={createWorkspaceOpen} onOpenChange={(open) => {
+        if (!creatingWorkspace) setCreateWorkspaceOpen(open)
+      }}>
+        <DialogContent className="builder-ui glass-elevated">
+          <DialogHeader>
+            <DialogTitle>Criar workspace</DialogTitle>
+            <DialogDescription>
+              O workspace será criado na sua conta e você será seu proprietário.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => void submitWorkspace(event)} className="flex flex-col gap-4">
+            <FieldGroup className="gap-3">
+              <Field data-invalid={Boolean(workspaceError)}>
+                <FieldLabel htmlFor="new-workspace-name">Nome do workspace</FieldLabel>
+                <Input
+                  id="new-workspace-name"
+                  name="workspace-name"
+                  autoComplete="off"
+                  maxLength={150}
+                  value={workspaceName}
+                  onChange={(event) => setWorkspaceName(event.currentTarget.value)}
+                  aria-invalid={Boolean(workspaceError)}
+                  aria-describedby={workspaceError ? "new-workspace-error" : undefined}
+                  required
+                />
+                {workspaceError ? <FieldError id="new-workspace-error">{workspaceError}</FieldError> : null}
+              </Field>
+            </FieldGroup>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={creatingWorkspace}
+                onClick={() => setCreateWorkspaceOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={creatingWorkspace || !workspaceName.trim()}>
+                {creatingWorkspace ? "Criando…" : "Criar workspace"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

@@ -31,13 +31,15 @@ Flyway em `server/src/main/resources/db/migration/` é a única fonte operaciona
 
 A autenticação por sessão é compartilhada entre as áreas da plataforma. Os papéis e as concessões são persistidos no PostgreSQL. A afiliação a uma organização não concede acesso administrativo. O backend valida cada operação protegida e restringe demandas ao solicitante proprietário.
 
-O administrador inicial pode ser provisionado uma única vez pelas variáveis `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD`. A conta é marcada como verificada e recebe o papel administrativo sem depender de e-mail; o provisionador não substitui a senha de uma conta preexistente. Com o provedor de e-mail desligado, a administração cria solicitantes pela interface de permissões e a API atribui o papel de solicitante. A confirmação por e-mail do cadastro público permanece opcional e o segundo fator não é obrigatório.
+O administrador inicial pode ser provisionado uma única vez pelas variáveis `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD`. A conta é marcada como verificada e recebe o papel administrativo sem depender de e-mail; o provisionador não substitui a senha de uma conta preexistente. A equipe cria contas de solicitantes pela área autenticada de usuários e papéis. O cadastro público está desativado: os endpoints antigos respondem `410 Gone` e as rotas de cadastro do navegador levam ao login. Consultar os dados mínimos de um convite de organização pelo token continua público; aceitá-lo exige uma conta autenticada. O segundo fator não é obrigatório.
 
 ## Portal e editor de páginas
 
-O portal consome a versão publicada das páginas. A administração edita páginas de conteúdo por meio de um catálogo permitido de blocos, propriedades e URLs validadas. Rascunhos são versionados no banco; a publicação e o registro de auditoria são transacionais. O documento persistido não executa código.
+O portal resolve caminhos somente contra publicações ativas e seus snapshots: rascunhos e páginas sem publicação não são entregues ao visitante nem listados como conteúdo público. O projeto `ITES` atende `/`; o projeto `Demandas` atende `/demandas` e permite enviar uma solicitação sem login. Projetos não raiz podem receber um prefixo próprio, configurado ao abrir o editor ou pelo caminho no cabeçalho. A API valida a unicidade do prefixo publicado.
 
-Autenticação, formulários de demanda, decisões administrativas e informações pessoais ficam em telas e rotas protegidas. A configuração visual não controla autorização nem substitui validações da API.
+A administração edita conteúdo público por meio de um catálogo permitido de blocos, propriedades e URLs validadas. O editor grava primeiro uma cópia local e envia alterações ao servidor por ação explícita de salvar (também disponível em `Ctrl/Cmd+S`); não há autosave remoto. Rascunhos no servidor são versionados e a publicação com auditoria é transacional. O documento persistido não executa código. Login, contas, solicitações recebidas, decisões e indicadores permanecem em telas autenticadas e protegidas pela API; não são páginas públicas do construtor.
+
+O formulário publicado de entrada de demandas é público e aceita envios anônimos. A consulta de demandas, usuários, solicitações de acesso, decisões administrativas e informações pessoais fica em telas e rotas protegidas. A configuração visual não controla autorização nem substitui validações da API.
 
 ## Decisões de arquitetura
 

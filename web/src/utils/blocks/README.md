@@ -273,6 +273,13 @@ remover um bloco. O gerador valida nomes, IDs, ordens e arquivos e atualiza
 arquivos gerados à mão. Só adicione o ID a uma página em `src/utils/pages/`
 quando essa página pronta realmente deva incluir o bloco.
 
+O bloco `register-classic` não aparece na paleta, mas mantém o ID, o contrato e
+o componente registrados para carregar documentos antigos. Esses documentos
+exibem uma orientação de login e provisionamento interno, sem campos ou envio
+de cadastro. Preserve essa definição enquanto houver documentos persistidos com
+esse ID; a disponibilidade na paleta é controlada em
+`pages/editor/components/Catalog.tsx`.
+
 ## Adicionar um grupo de blocos
 
 Um grupo é uma pasta diretamente dentro de `src/utils/blocks`, como

@@ -31,6 +31,18 @@ public class OrganizationRepository {
         return organizationId;
     }
 
+    public UUID createWorkspace(UUID ownerId, String name, String economicSector) {
+        UUID organizationId = UUID.randomUUID();
+        jdbc.update("INSERT INTO organizations (id, name, economic_sector, created_at) VALUES (?, ?, ?, now())",
+                organizationId, name, economicSector);
+        jdbc.update("""
+                INSERT INTO organization_memberships
+                    (organization_id, user_id, role, is_default, created_at)
+                VALUES (?, ?, 'OWNER', false, now())
+                """, organizationId, ownerId);
+        return organizationId;
+    }
+
     public Optional<UUID> findDefaultOrganizationId(UUID userId) {
         return jdbc.query(
                 "SELECT organization_id FROM organization_memberships WHERE user_id = ? AND is_default AND state = 'ACTIVE'",

@@ -6,8 +6,6 @@ import { PageLoader } from "@/pages/auxiliary/PageLoader"
 import { AuthShell } from "@/pages/auth/components/AuthShell"
 import { ORGANIZATION_PREFERENCE_KEY, acceptOrganizationInvitation, lookupOrganizationInvitation, OrganizationRequestError, type OrganizationInvitationLookup } from "@/services/organizations/organization.service"
 
-const PENDING_INVITATION_KEY = "builder-pending-organization-invitation-v1"
-
 function normalizeEmail(value: string) {
   return value.trim().toLocaleLowerCase("en-US")
 }
@@ -54,10 +52,6 @@ export default function AcceptOrganizationInvitationPage() {
     }
   }
 
-  function continueSignup() {
-    try { localStorage.setItem(PENDING_INVITATION_KEY, `${location.pathname}${location.search}`) } catch { /* o link do e-mail continua disponível */ }
-  }
-
   if (loading || !ready) return <PageLoader />
 
   const canAccept = invitation?.state === "PENDING"
@@ -73,9 +67,8 @@ export default function AcceptOrganizationInvitationPage() {
     {invitationError ? <p role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{invitationError}</p> : null}
     {invitation && !canAccept && !accepted ? <p role="status" className="mb-4 rounded-md border p-3 text-sm">{invitation.state === "PENDING" ? "Este convite expirou." : `Estado do convite: ${invitation.state.toLocaleLowerCase("pt-BR")}.`}</p> : null}
     {invitation && canAccept && !accepted && !user ? <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Entre ou crie uma conta verificada com o endereço convidado para continuar.</p>
+      <p className="text-sm text-muted-foreground">Entre com uma conta existente associada ao endereço convidado. O convite adiciona o vínculo com a organização e não cria contas.</p>
       <Button className="w-full" render={<Link to="/entrar" state={{ from: { pathname: location.pathname, search: location.search } }} />}>Entrar</Button>
-      <Link to={`/cadastro?email=${encodeURIComponent(invitation.email)}`} onClick={continueSignup} className="flex h-10 items-center justify-center rounded-md border text-sm font-medium hover:bg-muted">Criar conta com este e-mail</Link>
     </div> : null}
     {invitation && user && !accepted ? <div className="space-y-3">
       <p className="text-sm text-muted-foreground">Conta atual: <strong className="text-foreground">{user.email}</strong></p>

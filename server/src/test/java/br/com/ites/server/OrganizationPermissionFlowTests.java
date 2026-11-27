@@ -18,7 +18,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -38,6 +37,8 @@ import tools.jackson.databind.ObjectMapper;
 import br.com.ites.server.repositories.Organization.PageTemplateRepository;
 import br.com.ites.server.services.Organization.OrganizationAuthorizationService;
 import br.com.ites.server.services.Organization.OrganizationMembershipService;
+import br.com.ites.server.services.User.Auth.AccountProvisioningService;
+import br.com.ites.server.services.User.Auth.AuthService;
 
 @Import({TestcontainersConfiguration.class, RecordingMailGateway.class})
 @SpringBootTest
@@ -47,18 +48,117 @@ import br.com.ites.server.services.Organization.OrganizationMembershipService;
         "auth.totp-encryption-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 })
 class OrganizationPermissionFlowTests {
-    private static final AtomicInteger SIGNUP_IP_SEQUENCE = new AtomicInteger();
-
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtDecoder jwtDecoder;
     @Autowired RecordingMailGateway.Inbox inbox;
+    @Autowired AccountProvisioningService accounts;
+    @Autowired AuthService auth;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired OrganizationAuthorizationService authorization;
     @Autowired OrganizationMembershipService memberships;
     @Autowired PageTemplateRepository pageTemplates;
     private final Map<UUID, String> publicationReviewers = new HashMap<>();
+
+    @Test
+    void accountWithoutWorkspacesCanCreateAndSelectOneWithOwnerResources() throws Exception {
+        String owner = register();
+        UUID ownerId = userId(owner);
+        jdbc.update(
+                "UPDATE organization_memberships SET state = 'REVOKED' WHERE user_id = ?",
+                ownerId);
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM organization_memberships WHERE user_id = ? AND state = 'ACTIVE'",
+                        Integer.class,
+                        ownerId));
+
+        JsonNode created =
+                json.readTree(
+                        mvc.perform(
+                                        post("/organizations")
+                                                .header("Authorization", bearer(owner))
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(
+                                                        json.writeValueAsString(
+                                                                Map.of(
+                                                                        "name", "Workspace inicial",
+                                                                        "economicSector", "EDUCATION"))))
+                                .andExpect(status().isCreated())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        UUID organizationId = UUID.fromString(created.path("id").asText());
+        assertEquals("OWNER", created.path("role").asText());
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id = ? AND user_id = ? AND role = 'OWNER' AND state = 'ACTIVE')",
+                        Boolean.class,
+                        organizationId,
+                        ownerId));
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_feature_availability WHERE organization_id = ?)",
+                        Boolean.class,
+                        organizationId));
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_permission_grants WHERE organization_id = ? AND beneficiary_user_id = ? AND state = 'ACTIVE')",
+                        Boolean.class,
+                        organizationId,
+                        ownerId));
+
+        JsonNode memberships =
+                json.readTree(
+                        mvc.perform(get("/organizations").header("Authorization", bearer(owner)))
+                                .andExpect(status().isOk())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        assertEquals(1, memberships.size());
+        assertEquals(organizationId.toString(), memberships.get(0).path("id").asText());
+    }
+
+    @Test
+    void legacyItesOrganizationCreationUsesWorkspaceProvisioning() throws Exception {
+        String owner = register();
+        UUID ownerId = userId(owner);
+        JsonNode created =
+                json.readTree(
+                        mvc.perform(
+                                        post("/ites/organizations")
+                                                .header("Authorization", bearer(owner))
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content(
+                                                        json.writeValueAsString(
+                                                                Map.of(
+                                                                        "name", "Organização legada",
+                                                                        "economicSector", "SOLIDARITY_ECONOMY"))))
+                                .andExpect(status().isCreated())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        UUID organizationId = UUID.fromString(created.path("id").asText());
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id = ? AND user_id = ? AND role = 'OWNER' AND state = 'ACTIVE')",
+                        Boolean.class,
+                        organizationId,
+                        ownerId));
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_feature_availability WHERE organization_id = ?)",
+                        Boolean.class,
+                        organizationId));
+        assertTrue(
+                jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM organization_permission_grants WHERE organization_id = ? AND beneficiary_user_id = ? AND state = 'ACTIVE')",
+                        Boolean.class,
+                        organizationId,
+                        ownerId));
+    }
 
     @Test
     void systemAdministratorCanReviewAndAuditAcrossOrganizationsWithoutScopedGrants() throws Exception {
@@ -985,23 +1085,12 @@ class OrganizationPermissionFlowTests {
                 .content(json.writeValueAsString(Map.of("reviewRequestId", review.path("id").asText())));
     }
 
-    private String register() throws Exception {
+    private String register() {
         return register(UUID.randomUUID() + "@example.com");
     }
 
-    private String register(String email) throws Exception {
-        String ip = "127.0.2." + SIGNUP_IP_SEQUENCE.incrementAndGet();
-        mvc.perform(post("/auth/signup/start").with(request -> { request.setRemoteAddr(ip); return request; })
-                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("email", email))))
-                .andExpect(status().isAccepted());
-        String token = inbox.token(email, "Confirme seu e-mail");
-        JsonNode result = json.readTree(mvc.perform(post("/auth/signup/complete")
-                        .with(request -> { request.setRemoteAddr(ip); return request; })
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("token", token, "firstName", "Test", "lastName", "User",
-                                "password", "StrongPass1!", "acceptTerms", true))))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-        return result.get("accessToken").asText();
+    private String register(String email) {
+        return TestAccounts.provision(accounts, auth, email, "Test", "User").accessToken();
     }
 
     private void addMember(UUID userId, UUID organizationId) {
