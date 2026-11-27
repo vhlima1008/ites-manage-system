@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,6 +34,7 @@ import java.util.UUID;
 class AuthFlowTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
     @Autowired RecordingMailGateway.Inbox inbox;
     @Autowired br.com.ites.server.services.User.Auth.AccountProvisioningService accounts;
     @Autowired br.com.ites.server.services.User.Auth.AuthService auth;
@@ -334,6 +336,96 @@ class AuthFlowTests {
                                                         "password",
                                                         "StrongPass1!"))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void demandNotificationsRequireMailboxConfirmationAndResetOnEmailChange() throws Exception {
+        String currentEmail = email();
+        JsonNode first = provision(currentEmail);
+        String firstBearer = bearer(first);
+        UUID userId = UUID.fromString(body(mvc.perform(get("/auth/me").header("Authorization", firstBearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText());
+
+        mvc.perform(get("/auth/account/demand-notifications"))
+                .andExpect(status().isUnauthorized());
+        JsonNode initial = body(mvc.perform(get("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertFalse(initial.get("enabled").asBoolean());
+        assertFalse(initial.get("addressConfirmed").asBoolean());
+        assertTrue(initial.get("deliveryAvailable").asBoolean());
+        assertTrue(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM users WHERE id = ?",
+                Boolean.class, userId));
+        assertFalse(jdbc.queryForObject(
+                "SELECT demand_notification_email_confirmed_at IS NOT NULL FROM users WHERE id = ?",
+                Boolean.class, userId));
+
+        JsonNode requested = body(mvc.perform(post("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertFalse(requested.get("enabled").asBoolean());
+        assertTrue(requested.get("confirmationPending").asBoolean());
+        String pendingToken = inbox.token(currentEmail, "Confirme os avisos de demandas");
+        assertTrue(inbox.latest(currentEmail, "Confirme os avisos de demandas").html()
+                .contains("/conta/notificacoes-demandas/confirmar?token="));
+
+        mvc.perform(post("/auth/demand-notifications/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", pendingToken))))
+                .andExpect(status().isOk());
+        mvc.perform(post("/auth/demand-notifications/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", pendingToken))))
+                .andExpect(status().isBadRequest());
+        JsonNode confirmed = body(mvc.perform(get("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertTrue(confirmed.get("enabled").asBoolean());
+        assertTrue(confirmed.get("addressConfirmed").asBoolean());
+
+        mvc.perform(delete("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isNoContent());
+        JsonNode disabled = body(mvc.perform(get("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertFalse(disabled.get("enabled").asBoolean());
+        assertTrue(disabled.get("addressConfirmed").asBoolean());
+
+        mvc.perform(post("/auth/account/demand-notifications")
+                        .header("Authorization", firstBearer))
+                .andExpect(status().isOk());
+        String invalidatedToken = inbox.token(currentEmail, "Confirme os avisos de demandas");
+        String nextEmail = email();
+        mvc.perform(post("/auth/account/email")
+                        .header("Authorization", firstBearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "newEmail", nextEmail,
+                                "currentPassword", "StrongPass1!"))))
+                .andExpect(status().isAccepted());
+        String emailChangeToken = inbox.token(nextEmail, "Confirme seu novo e-mail");
+        mvc.perform(post("/auth/email/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", emailChangeToken))))
+                .andExpect(status().isOk());
+
+        JsonNode nextLogin = body(mvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "email", nextEmail,
+                                "password", "StrongPass1!"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode afterEmailChange = body(mvc.perform(get("/auth/account/demand-notifications")
+                        .header("Authorization", bearer(nextLogin)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertFalse(afterEmailChange.get("enabled").asBoolean());
+        assertFalse(afterEmailChange.get("addressConfirmed").asBoolean());
+        assertFalse(afterEmailChange.get("confirmationPending").asBoolean());
+        mvc.perform(post("/auth/demand-notifications/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", invalidatedToken))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

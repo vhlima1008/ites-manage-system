@@ -38,6 +38,8 @@ export const apiPaths = {
     accountEmail: `${API_AUTH}/account/email`,
     accountPassword: `${API_AUTH}/account/password`,
     account: `${API_AUTH}/account`,
+    demandNotifications: `${API_AUTH}/account/demand-notifications`,
+    confirmDemandNotifications: `${API_AUTH}/demand-notifications/confirm`,
 
     twoFactor: `${API_AUTH}/account/2fa`,
   },

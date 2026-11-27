@@ -70,6 +70,21 @@ BEGIN
         RAISE EXCEPTION 'Estrutura de demandas públicas ou prefixos de rota incompleta';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users'
+          AND column_name = 'demand_notification_email_confirmed_at'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users'
+          AND column_name = 'demand_decision_email_enabled'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND indexname = 'idx_email_tokens_pending_user_purpose'
+    ) THEN
+        RAISE EXCEPTION 'Estrutura da preferência de notificações de demandas incompleta';
+    END IF;
+
     -- Uma permissão temporária comprova a sincronização automática do administrador.
     INSERT INTO app_permissions(code, description)
     VALUES ('coursework.permission.sync.check', 'Permissão temporária para validar sincronização');
@@ -88,6 +103,14 @@ BEGIN
     VALUES (validation_user_id, 'Usuário', 'Validação',
             'validation-' || validation_user_id || '@example.invalid',
             '{HASH_SENTINELA_NAO_AUTENTICAVEL}', true, now(), now());
+    IF NOT EXISTS (
+        SELECT 1 FROM users
+        WHERE id = validation_user_id
+          AND demand_decision_email_enabled = false
+          AND demand_notification_email_confirmed_at IS NULL
+    ) THEN
+        RAISE EXCEPTION 'A preferência de e-mail deve começar desligada e sem prova do endereço';
+    END IF;
     INSERT INTO demands(id, requester_id, capacity, service, description, urgency)
     VALUES (validation_demand_id, validation_user_id, 'GROUP', 'formação',
             'Demanda temporária para validar o gatilho de situação', 'LOW');

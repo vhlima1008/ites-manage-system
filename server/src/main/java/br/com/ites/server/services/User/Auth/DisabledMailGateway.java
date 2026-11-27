@@ -7,5 +7,10 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "mailer.enabled", havingValue = "false", matchIfMissing = true)
 public class DisabledMailGateway implements AuthMailGateway {
     @Override
+    public boolean isAvailable() {
+        return false;
+    }
+
+    @Override
     public void send(String to, String subject, String html) {}
 }

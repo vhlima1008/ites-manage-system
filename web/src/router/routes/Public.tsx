@@ -27,6 +27,7 @@ export default function Public() {
     webPaths.signupConfirm,
     webPaths.resetPassword,
     webPaths.emailConfirm,
+    webPaths.demandNotificationsConfirm,
   ].some((path) => path === location.pathname)
 
   const isAddingAccount =

@@ -36,7 +36,8 @@ public class EmailTokenRepository {
                 INSERT INTO email_tokens (id, purpose, token_hash, email, user_id, created_at, expires_at,
                     consumed_at, request_ip, attempts)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), token.getPurpose().name(), token.getTokenHash(), token.getEmail(),
+                """, token.getId() == null ? UUID.randomUUID() : token.getId(),
+                token.getPurpose().name(), token.getTokenHash(), token.getEmail(),
                 token.getUserId(), JdbcValues.offsetDateTime(token.getCreatedAt()),
                 JdbcValues.offsetDateTime(token.getExpiresAt()), JdbcValues.offsetDateTime(token.getConsumedAt()),
                 token.getRequestIp(), token.getAttempts());
@@ -50,6 +51,22 @@ public class EmailTokenRepository {
     public int consumeAll(String email, EmailTokenEntity.Purpose purpose, Instant now) {
         return jdbc.update("UPDATE email_tokens SET consumed_at = ? WHERE email = ? AND purpose = ? AND consumed_at IS NULL",
                 JdbcValues.offsetDateTime(now), email, purpose.name());
+    }
+
+    public Optional<EmailTokenEntity> findPendingByUserAndPurpose(
+            UUID userId, EmailTokenEntity.Purpose purpose, Instant now) {
+        return one("""
+                SELECT * FROM email_tokens
+                WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL AND expires_at > ?
+                ORDER BY created_at DESC LIMIT 1
+                """, userId, purpose.name(), JdbcValues.offsetDateTime(now));
+    }
+
+    public int consumeAllForUser(UUID userId, EmailTokenEntity.Purpose purpose, Instant now) {
+        return jdbc.update("""
+                UPDATE email_tokens SET consumed_at = ?
+                WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL
+                """, JdbcValues.offsetDateTime(now), userId, purpose.name());
     }
 
     public int incrementAttempts(UUID id) {

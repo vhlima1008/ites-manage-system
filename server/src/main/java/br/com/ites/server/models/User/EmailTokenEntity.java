@@ -8,7 +8,8 @@ public class EmailTokenEntity {
         SIGNUP,
         PASSWORD_RESET,
         EMAIL_CHANGE,
-        LOGIN_2FA
+        LOGIN_2FA,
+        DEMAND_EMAIL_OPT_IN
     }
 
     private UUID id;

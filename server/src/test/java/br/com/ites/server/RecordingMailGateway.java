@@ -24,21 +24,41 @@ class RecordingMailGateway {
 
         private static final Pattern TOKEN = Pattern.compile("[?&]token=([^&\\\"]+)");
         private final List<Message> messages = new CopyOnWriteArrayList<>();
+        private volatile boolean failing;
+
+        void setFailing(boolean failing) {
+            this.failing = failing;
+        }
+
+        @Override
+        public boolean isAvailable() {
+            return true;
+        }
 
         @Override
         public void send(String to, String subject, String html) {
+            if (failing) throw new IllegalStateException("Recording gateway failure");
             messages.add(new Message(to, subject, html));
         }
 
         String token(String email, String subject) {
-            Message message =
-                    messages.stream()
-                            .filter(m -> m.to.equals(email) && m.subject.equals(subject))
-                            .reduce((a, b) -> b)
-                            .orElseThrow();
+            Message message = latest(email, subject);
             Matcher matcher = TOKEN.matcher(message.html);
             if (!matcher.find()) throw new AssertionError("No token in recorded mail");
             return matcher.group(1);
+        }
+
+        Message latest(String email, String subject) {
+            return messages.stream()
+                    .filter(message -> message.to().equals(email) && message.subject().equals(subject))
+                    .reduce((first, next) -> next)
+                    .orElseThrow();
+        }
+
+        List<Message> messages(String email, String subject) {
+            return messages.stream()
+                    .filter(message -> message.to().equals(email) && message.subject().equals(subject))
+                    .toList();
         }
     }
 }

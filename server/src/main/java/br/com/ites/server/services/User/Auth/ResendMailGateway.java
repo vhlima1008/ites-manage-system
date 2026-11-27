@@ -30,6 +30,11 @@ public class ResendMailGateway implements AuthMailGateway {
     }
 
     @Override
+    public boolean isAvailable() {
+        return true;
+    }
+
+    @Override
     public void send(String to, String subject, String html) {
         client.post()
                 .uri(endpoint)

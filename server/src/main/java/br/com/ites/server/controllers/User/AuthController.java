@@ -3,6 +3,7 @@ package br.com.ites.server.controllers.User;
 import br.com.ites.server.services.User.Auth.AccountService;
 import br.com.ites.server.services.User.Auth.AuthProblem;
 import br.com.ites.server.services.User.Auth.AuthService;
+import br.com.ites.server.services.User.Auth.DemandNotificationPreferenceService;
 import br.com.ites.server.services.User.Auth.PasswordResetService;
 import br.com.ites.server.utils.dtos.User.AuthRequests;
 
@@ -26,14 +27,17 @@ public class AuthController {
     private final AuthService auth;
     private final PasswordResetService reset;
     private final AccountService account;
+    private final DemandNotificationPreferenceService demandNotifications;
 
     public AuthController(
             AuthService auth,
             PasswordResetService reset,
-            AccountService account) {
+            AccountService account,
+            DemandNotificationPreferenceService demandNotifications) {
         this.auth = auth;
         this.reset = reset;
         this.account = account;
+        this.demandNotifications = demandNotifications;
     }
 
     @PostMapping("/register")
@@ -97,5 +101,12 @@ public class AuthController {
     @PostMapping("/email/confirm")
     public Map<String, String> confirmEmail(@Valid @RequestBody AuthRequests.Token request) {
         return Map.of("email", account.confirmEmailChange(request.token()));
+    }
+
+    @PostMapping("/demand-notifications/confirm")
+    public DemandNotificationPreferenceService.ConfirmationResponse confirmDemandNotifications(
+            @Valid @RequestBody AuthRequests.Token request) {
+        demandNotifications.confirm(request.token());
+        return new DemandNotificationPreferenceService.ConfirmationResponse(true);
     }
 }

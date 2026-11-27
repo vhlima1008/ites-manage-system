@@ -80,6 +80,14 @@ export type TwoFactorStatus = {
   recoveryCodesRemaining: number
 }
 
+export type DemandNotificationPreference = {
+  email: string
+  enabled: boolean
+  addressConfirmed: boolean
+  confirmationPending: boolean
+  deliveryAvailable: boolean
+}
+
 export type TwoFactorSetup = { 
     uri: string; 
     secret: string 

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import br.com.ites.server.services.User.Auth.AccountProvisioningService;
@@ -32,10 +35,13 @@ class ItesFlowTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RecordingMailGateway.Inbox inbox;
+    @Autowired PlatformTransactionManager transactionManager;
     @Autowired AccountProvisioningService accounts;
     @Autowired AuthService auth;
     @Autowired br.com.ites.server.services.Ites.InstitutionalHomeProvisioner institutionalHome;
     @Autowired br.com.ites.server.services.Ites.RootProjectProvisioner rootProvisioner;
+    @Autowired br.com.ites.server.services.Ites.DemandService demandService;
 
     @Test
     void requesterDemandIsPrivateAndAdminDecisionIsAudited() throws Exception {
@@ -74,6 +80,128 @@ class ItesFlowTests {
                 UUID.fromString(demand.get("id").asText()), adminId));
         String own = mvc.perform(get("/ites/demands").header("Authorization", requester)).andReturn().getResponse().getContentAsString();
         assertTrue(own.contains("Aceita para atendimento"));
+    }
+
+    @Test
+    void onlyInitialAuthenticatedDecisionsSendGenericNotice() throws Exception {
+        String requester = register();
+        String admin = register();
+        UUID adminId = userId(admin);
+        UUID adminRole = jdbc.queryForObject("SELECT id FROM app_roles WHERE code='ADMINISTRATOR'", UUID.class);
+        jdbc.update("INSERT INTO app_user_roles(user_id,role_id) VALUES(?,?)", adminId, adminRole);
+
+        String requesterEmail = enableDemandNotifications(requester);
+        String rolledBack = mvc.perform(post("/ites/demands").header("Authorization", requester)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "capacity", "GROUP",
+                                "service", "Formação",
+                                "description", "Demanda com decisão revertida",
+                                "urgency", "LOW"))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID rolledBackId = UUID.fromString(json.readTree(rolledBack).get("id").asText());
+        new TransactionTemplate(transactionManager).execute(status -> {
+            demandService.decide(adminId, rolledBackId,
+                    new br.com.ites.server.services.Ites.DemandService.Decision(
+                            "Aceita para atendimento", "Decisão revertida", null));
+            status.setRollbackOnly();
+            return null;
+        });
+        assertEquals("Pendente", jdbc.queryForObject(
+                "SELECT status FROM demands WHERE id = ?", String.class, rolledBackId));
+        assertTrue(inbox.messages(requesterEmail, "Há uma atualização em sua área").isEmpty());
+
+        List<String> statuses = List.of("Aceita para atendimento", "Recusada", "Cancelada");
+        List<String> codes = new java.util.ArrayList<>();
+        String acceptedDemandId = null;
+        for (int index = 0; index < statuses.size(); index++) {
+            String created = mvc.perform(post("/ites/demands").header("Authorization", requester)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "capacity", "GROUP",
+                                    "service", "Formação",
+                                    "description", "Solicitação de teste número " + index,
+                                    "urgency", "LOW"))))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+            JsonNode demand = json.readTree(created);
+            codes.add(demand.get("code").asText());
+            if (index == 0) acceptedDemandId = demand.get("id").asText();
+            mvc.perform(post("/ites/demands/" + demand.get("id").asText() + "/decision")
+                            .header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "status", statuses.get(index),
+                                    "justification", "Justificativa interna de teste"))))
+                    .andExpect(status().isOk());
+        }
+
+        assertEquals(3, inbox.messages(requesterEmail, "Há uma atualização em sua área").size());
+        RecordingMailGateway.Inbox.Message notice = inbox.latest(
+                requesterEmail, "Há uma atualização em sua área");
+        assertTrue(notice.html().contains("http://localhost:3000/conta/demandas"));
+        assertFalse(notice.html().contains("Aceita para atendimento"));
+        assertFalse(notice.html().contains("Recusada"));
+        assertFalse(notice.html().contains("Cancelada"));
+        assertFalse(notice.html().contains("Justificativa interna de teste"));
+        assertFalse(codes.stream().anyMatch(notice.html()::contains));
+
+        mvc.perform(post("/ites/demands/" + acceptedDemandId + "/decision")
+                        .header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "status", "Em atendimento",
+                                "justification", "Etapa posterior"))))
+                .andExpect(status().isOk());
+        assertEquals(3, inbox.messages(requesterEmail, "Há uma atualização em sua área").size());
+
+        UUID anonymousDemandId = createAnonymousDemand(requesterEmail);
+        mvc.perform(post("/ites/demands/" + anonymousDemandId + "/decision")
+                        .header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "status", "Aceita para atendimento",
+                                "justification", "Decisão de envio público"))))
+                .andExpect(status().isOk());
+        assertEquals(3, inbox.messages(requesterEmail, "Há uma atualização em sua área").size());
+    }
+
+    @Test
+    void failedDecisionEmailDoesNotRollbackDecision() throws Exception {
+        String requester = register();
+        String admin = register();
+        UUID adminId = userId(admin);
+        UUID adminRole = jdbc.queryForObject("SELECT id FROM app_roles WHERE code='ADMINISTRATOR'", UUID.class);
+        jdbc.update("INSERT INTO app_user_roles(user_id,role_id) VALUES(?,?)", adminId, adminRole);
+        String requesterEmail = enableDemandNotifications(requester);
+
+        String created = mvc.perform(post("/ites/demands").header("Authorization", requester)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "capacity", "GROUP",
+                                "service", "Formação",
+                                "description", "Solicitação com falha de e-mail",
+                                "urgency", "LOW"))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        JsonNode demand = json.readTree(created);
+        inbox.setFailing(true);
+        try {
+            mvc.perform(post("/ites/demands/" + demand.get("id").asText() + "/decision")
+                            .header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "status", "Aceita para atendimento",
+                                    "justification", "A equipe prestará atendimento"))))
+                    .andExpect(status().isOk());
+        } finally {
+            inbox.setFailing(false);
+        }
+        assertEquals("Aceita para atendimento", jdbc.queryForObject(
+                "SELECT status FROM demands WHERE id = ?", String.class,
+                UUID.fromString(demand.get("id").asText())));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT count(*) FROM demand_events WHERE demand_id = ?", Integer.class,
+                UUID.fromString(demand.get("id").asText())));
+        assertTrue(inbox.messages(requesterEmail, "Há uma atualização em sua área").isEmpty());
     }
 
     @Test
@@ -240,6 +368,41 @@ class ItesFlowTests {
         return "Bearer "
                 + TestAccounts.provision(accounts, auth, email, "Pessoa", "Teste")
                         .accessToken();
+    }
+
+    private String enableDemandNotifications(String bearer) throws Exception {
+        JsonNode profile = json.readTree(mvc.perform(get("/auth/me").header("Authorization", bearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String email = profile.get("email").asText();
+        mvc.perform(post("/auth/account/demand-notifications").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andDo(result -> assertTrue(json.readTree(result.getResponse().getContentAsString())
+                        .get("confirmationPending").asBoolean()));
+        String token = inbox.token(email, "Confirme os avisos de demandas");
+        mvc.perform(post("/auth/demand-notifications/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", token))))
+                .andExpect(status().isOk());
+        return email;
+    }
+
+    private UUID createAnonymousDemand(String email) {
+        UUID id = UUID.randomUUID();
+        new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.update("""
+                    INSERT INTO demands(id, requester_id, requester_name_snapshot, requester_email_snapshot,
+                        capacity, service, description, urgency)
+                    VALUES (?, NULL, 'Solicitante público', ?, 'GROUP', 'Formação',
+                        'Demanda anônima de teste para decisão', 'LOW')
+                    """, id, email);
+            jdbc.update("""
+                    INSERT INTO public_demand_intakes
+                        (demand_id, publication_id, publication_version, form_version_id, page_id, block_id, answers)
+                    VALUES (?, ?, 1, ?, 'pagina-publica', 'formulario-publico', '[]'::jsonb)
+                    """, id, UUID.randomUUID(), UUID.randomUUID());
+            return null;
+        });
+        return id;
     }
 
     private UUID userId(String bearer) throws Exception {

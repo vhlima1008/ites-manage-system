@@ -41,6 +41,7 @@ public class AccountService {
     private final SessionService sessions;
     private final AuthService auth;
     private final AuthMailer mailer;
+    private final DemandNotificationPreferenceService demandNotifications;
     private final TwoFactorService twoFactor;
     private final PasswordPolicy policy;
     private final PasswordEncoder passwords;
@@ -61,6 +62,7 @@ public class AccountService {
             SessionService sessions,
             AuthService auth,
             AuthMailer mailer,
+            DemandNotificationPreferenceService demandNotifications,
             TwoFactorService twoFactor,
             PasswordPolicy policy,
             PasswordEncoder passwords,
@@ -79,6 +81,7 @@ public class AccountService {
         this.sessions = sessions;
         this.auth = auth;
         this.mailer = mailer;
+        this.demandNotifications = demandNotifications;
         this.twoFactor = twoFactor;
         this.policy = policy;
         this.passwords = passwords;
@@ -164,6 +167,7 @@ public class AccountService {
         String old = user.getEmail();
         user.changeEmail(token.getEmail(), now);
         users.update(user);
+        demandNotifications.clearAfterEmailChange(user.getId());
         sessions.revokeOthers(user.getId(), null, "EMAIL_CHANGED");
         mailer.notice(old, "E-mail alterado", "O e-mail da sua conta foi alterado.");
         mailer.notice(

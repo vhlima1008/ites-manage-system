@@ -3,6 +3,7 @@ package br.com.ites.server.services.Ites;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import br.com.ites.server.services.User.Auth.AuthMailer;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -13,10 +14,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class DemandService {
     private final JdbcTemplate jdbc;
     private final ItesAccessService access;
+    private final AuthMailer mailer;
 
-    public DemandService(JdbcTemplate jdbc, ItesAccessService access) {
+    private record DecisionTarget(String status, UUID requesterId) {}
+
+    public DemandService(JdbcTemplate jdbc, ItesAccessService access, AuthMailer mailer) {
         this.jdbc = jdbc;
         this.access = access;
+        this.mailer = mailer;
     }
 
     public record NewDemand(UUID organizationId, String capacity, String capacityOther,
@@ -100,9 +105,13 @@ public class DemandService {
                 || request.justification().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Justificativa obrigatória");
         }
-        String oldStatus = jdbc.query("SELECT status FROM demands WHERE id=? FOR UPDATE",
-                rs -> rs.next() ? rs.getString(1) : null, id);
-        if (oldStatus == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Demanda não encontrada");
+        DecisionTarget target = jdbc.query("""
+                SELECT status, requester_id FROM demands WHERE id = ? FOR UPDATE
+                """, rs -> rs.next()
+                ? new DecisionTarget(rs.getString("status"), rs.getObject("requester_id", UUID.class))
+                : null, id);
+        if (target == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Demanda não encontrada");
+        String oldStatus = target.status();
         boolean valid = switch (oldStatus) {
             case "Pendente" -> List.of("Aceita para atendimento", "Recusada", "Cancelada").contains(request.status());
             case "Aceita para atendimento" -> List.of("Em atendimento", "Cancelada").contains(request.status());
@@ -119,6 +128,18 @@ public class DemandService {
                 INSERT INTO demand_events(demand_id,actor_id,old_status,new_status,justification)
                 VALUES(?,?,?,?,?)
                 """, id, actorId, oldStatus, request.status(), request.justification());
+        if ("Pendente".equals(oldStatus)
+                && List.of("Aceita para atendimento", "Recusada", "Cancelada").contains(request.status())
+                && target.requesterId() != null) {
+            List<String> recipients = jdbc.query("""
+                    SELECT email FROM users
+                    WHERE id = ? AND active = true
+                      AND demand_decision_email_enabled = true
+                      AND demand_notification_email_confirmed_at IS NOT NULL
+                    FOR SHARE
+                    """, (rs, row) -> rs.getString("email"), target.requesterId());
+            if (!recipients.isEmpty()) mailer.demandDecisionNotice(recipients.getFirst());
+        }
         return jdbc.queryForMap("SELECT id,code,status,updated_at FROM demands WHERE id=?", id);
     }
 }

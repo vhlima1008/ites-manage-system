@@ -15,6 +15,7 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 - Organizações, membros, papéis e permissões explícitas.
 - Criação, classificação, decisão e acompanhamento de demandas com histórico.
 - Formulário público `/demandas` aceita envios anônimos; consulta, classificação e decisão de demandas exigem autenticação e permissão.
+- Notificações por e-mail sobre decisões iniciais podem ser ativadas pelo solicitante autenticado após confirmação de posse do endereço; preferência começa desligada e intake anônimo não recebe mensagem.
 - Páginas institucionais com versões de rascunho, prévia, publicação e retirada do ar.
 - Landing page inicial importada para o projeto `ITES` com `site_role = ROOT`; o editor principal controla rascunho, prévia e publicação, e `/` lê a versão publicada desse projeto. O documento anterior permanece como origem histórica da importação.
 - O projeto `Demandas` é provisionado e publicado em `/demandas`. Projetos não raiz têm prefixo próprio configurável pelo cabeçalho ou na primeira entrada do editor; o backend impede prefixos reservados ou duplicados.
@@ -36,10 +37,11 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 
 ## Trabalho iniciado nos itens pendentes em 27/11/2026
 
-- FIX-005: os blocos `HeroClassic`, `HeroSplit` e `AboutClassic` deixaram de exibir uma frase promocional em inglês e fotos externas padrão quando não há imagem configurada. O rascunho e a publicação existente não foram alterados. Texto institucional e mídia autorizada ainda dependem de validação.
-- FEAT-001: testes de regressão cobrem 404 anônimo para projetos sem publicação e rejeição dos 28 prefixos reservados. A migration V31 permite a ação de auditoria `PROJECT_ROUTE_PREFIX_UPDATED`, que antes era rejeitada pela constraint de V21. A migração de outras páginas institucionais segue pendente de seleção e aprovação do conteúdo.
-- FEAT-002: análise confirmou suporte ao provedor Resend e comportamento sem envio quando `MAILER_ENABLED` está desativado. Nenhum e-mail foi implementado: M9 não inclui notificações por e-mail, `email_verified_at` pode ser preenchido administrativamente sem prova de posse da caixa e não há preferência persistida. O primeiro escopo recomendado, após aprovação, é notificar disposições iniciais somente para contas com endereço confirmado e opt-in; intake anônimo fica fora dele.
-- Verificações desta etapa: `npm run typecheck`, `npm test` (50), `npm run lint -- --max-warnings=0` e `npm run build` passaram; o build mantém aviso para os chunks `blocks` e `export` acima de 500 kB. `./mvnw --batch-mode -o verify` passou em cópia temporária com 49 testes; `ProjectFlowTests` passou com 21. `database/coursework/run_product.sql` aplicou V1–V31 em PostgreSQL 16 descartável e confirmou 36 tabelas e seis gatilhos; `git diff --check` passou.
+- FIX-005: os blocos `HeroClassic`, `HeroSplit` e `AboutClassic` deixaram de exibir uma frase promocional em inglês e fotos externas padrão quando não há imagem configurada. O rascunho e a publicação existente foram preservados. Há um rascunho textual de `Quem somos` em `docs/content-drafts/`, com fonte identificada e sem mídia; o responsável pelo conteúdo ainda precisa revisar e aprovar o texto e confirmar o estado da página publicada.
+- FEAT-001: testes de regressão cobrem 404 anônimo para projetos sem publicação e rejeição dos 28 prefixos reservados. A migration V31 permite a ação de auditoria `PROJECT_ROUTE_PREFIX_UPDATED`, que antes era rejeitada pela constraint de V21. O piloto `Quem somos` está preparado como candidato isolado; ainda não foi integrado ao documento raiz porque a publicação envia o documento completo e não há gate editorial por página. A migração e eventual ponte para `/institucional/:slug` aguardam revisão do conteúdo.
+- FEAT-002: a V32 adiciona prova de posse de caixa separada do campo administrativo `email_verified_at` e opt-in persistido, inicialmente desligado. Só decisões iniciais vinculadas a solicitantes autenticados podem enviar aviso genérico pós-commit; intake anônimo fica fora. `deliveryAvailable` expõe se o provedor está configurado; falhas são registradas pelo mailer sem reverter a decisão.
+- Verificações anteriores desta etapa: `npm run typecheck`, `npm test` (50), `npm run lint -- --max-warnings=0` e `npm run build` passaram; o build mantém aviso para os chunks `blocks` e `export` acima de 500 kB. `./mvnw --batch-mode -o verify` passou em cópia temporária com 49 testes; `ProjectFlowTests` passou com 21. O percurso PostgreSQL anterior aplicou V1–V31 e confirmou 36 tabelas e seis gatilhos.
+- FEAT-002 foi validada em cópia temporária do backend: `./mvnw --batch-mode --offline verify` executou 53 testes, sem falhas. A suíte direcionada executou 17 testes, sem falhas. `database/coursework/run_product.sql` aplicou V1–V32 e passou em PostgreSQL 16 descartável, validando 36 tabelas, 17 permissões, seis gatilhos e o default desligado. `git diff --check` passou.
 
 - Frontend: `npm run typecheck`, `npm test` (50 testes), `npm run lint` e `npm run build` concluíram com sucesso. O Vite ainda emite um aviso de tamanho para os bundles `blocks` e `export` acima de 500 kB.
 - Backend: `./mvnw clean test -B` executado em contêiner JDK com Docker/Testcontainers: 44 testes, sem falhas. Uma execução adicional de `./mvnw -Dtest=ItesFlowTests,ProjectFlowTests test -B` validou 25 testes, sem falhas, incluindo concessões futuras, filtros autorizados e auditoria de respostas.
@@ -78,7 +80,7 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 3. O Compose usa papéis separados de bootstrap, migração e runtime. Volumes existentes precisam receber o provisionamento administrativo documentado antes de atualizar a aplicação.
 4. Os scripts acadêmicos e o diagrama ainda não representam o esquema operacional completo; catálogos semânticos finitos têm exceções de contagem documentadas.
 5. A proteção obrigatória da branch depende de configuração no GitHub e da execução do workflow no remoto.
-6. Contas são criadas internamente; e-mail transacional e notificações de decisão ainda não estão configurados como fluxo de produto.
+6. Contas são criadas internamente; notificações por e-mail continuam desligadas por padrão e exigem configuração do provedor, opt-in e confirmação do endereço.
 7. O PDF original de requisitos e o modelo institucional não estavam disponíveis no repositório.
 
 ## Próximos passos

@@ -4,7 +4,7 @@
 
 A ITES, incubadora associada ao IFRJ Campus Niterói, recebe solicitações de grupos e organizações de economia solidária, acompanha decisões e publica informação institucional. A base relacional preserva pessoas, organizações, demandas, papéis, páginas publicadas e trilhas de auditoria.
 
-A proposta do banco foi validada pelo responsável do projeto nesta conversa. `database/coursework/academic/` contém o modelo acadêmico de 12 tabelas; `database/coursework/product/` oferece acesso de estudo às migrações oficiais do produto. O segundo percurso não copia definições nem substitui o Flyway: sua lista de inclusões aponta diretamente para `server/src/main/resources/db/migration/` e chega à V31. Os comandos de entrada preservados na raiz são `run_all.sql` e `run_product.sql`.
+A proposta do banco foi validada pelo responsável do projeto nesta conversa. `database/coursework/academic/` contém o modelo acadêmico de 12 tabelas; `database/coursework/product/` oferece acesso de estudo às migrações oficiais do produto. O segundo percurso não copia definições nem substitui o Flyway: sua lista de inclusões aponta diretamente para `server/src/main/resources/db/migration/` e chega à V32. Os comandos de entrada preservados na raiz são `run_all.sql` e `run_product.sql`.
 
 O SGBD é PostgreSQL, compatível com a infraestrutura do produto. A validação documentada aqui foi executada em PostgreSQL 16. O PDF original de requisitos e o template institucional não foram encontrados; os requisitos reproduzidos no pedido do projeto são a referência utilizada.
 
@@ -132,7 +132,7 @@ Os procedimentos de escrita usam `SECURITY DEFINER` com `search_path` fixo. Em P
 
 ### Gatilhos operacionais
 
-No schema operacional V31, as migrações instalam seis gatilhos: sincronização de novas permissões com o papel `ADMINISTRATOR`; validação de transições em `demands`; bloqueio de `UPDATE`/`DELETE` e de `TRUNCATE` em `organization_audit_events`; e validação de consistência entre demandas sem conta e seus registros de intake público. A V24 também sincroniza as permissões existentes; cada nova linha inserida em `app_permissions` é associada ao papel administrativo na mesma transação. A V31 permite a ação `PROJECT_ROUTE_PREFIX_UPDATED` na auditoria organizacional. A validação de transição não grava sozinha uma linha em `demand_events`; o serviço da aplicação atualiza a demanda e registra o evento na mesma transação.
+No schema operacional V32, as migrações instalam seis gatilhos: sincronização de novas permissões com o papel `ADMINISTRATOR`; validação de transições em `demands`; bloqueio de `UPDATE`/`DELETE` e de `TRUNCATE` em `organization_audit_events`; e validação de consistência entre demandas sem conta e seus registros de intake público. A V24 também sincroniza as permissões existentes; cada nova linha inserida em `app_permissions` é associada ao papel administrativo na mesma transação. A V31 permite a ação `PROJECT_ROUTE_PREFIX_UPDATED` na auditoria organizacional. A V32 adiciona às contas a prova independente de posse do e-mail e a preferência de notificações, desligada por padrão. A validação de transição não grava sozinha uma linha em `demand_events`; o serviço da aplicação atualiza a demanda e registra o evento na mesma transação.
 
 ## Administração, permissões e integridade — ADP3
 
@@ -149,7 +149,7 @@ Aplicação, permissões de negócio e papéis do PostgreSQL são camadas difere
 
 ## Evidências, limites e próximos passos
 
-A validação acadêmica limpa em `postgres:16-alpine` executou criação, carga, as 11 consultas, funções, procedimentos, gatilhos, privilégios, testes positivos/negativos e contagens. As evidências estão na [transcrição acadêmica](evidence/coursework-validation-postgresql16.txt) e na [validação das contas LOGIN](evidence/database-users-validation-postgresql16.txt). As execuções do percurso `database/coursework/run_product.sql` contra PostgreSQL 16 estão registradas na [validação histórica do schema](evidence/product-schema-validation-postgresql16.md), na [validação V30](evidence/product-schema-validation-postgresql16-v30.md) e na [validação atual V31](evidence/product-schema-validation-postgresql16-v31.md).
+A validação acadêmica limpa em `postgres:16-alpine` executou criação, carga, as 11 consultas, funções, procedimentos, gatilhos, privilégios, testes positivos/negativos e contagens. As evidências estão na [transcrição acadêmica](evidence/coursework-validation-postgresql16.txt) e na [validação das contas LOGIN](evidence/database-users-validation-postgresql16.txt). As execuções anteriores do percurso `database/coursework/run_product.sql` contra PostgreSQL 16 estão registradas na [validação histórica do schema](evidence/product-schema-validation-postgresql16.md), na [validação V30](evidence/product-schema-validation-postgresql16-v30.md) e na [validação histórica V31](evidence/product-schema-validation-postgresql16-v31.md). Em 27/11/2026, o runner atualizado aplicou V1–V32 em PostgreSQL 16 descartável e validou as 36 tabelas, seis gatilhos e o estado inicial desligado das notificações.
 
 Pendências documentadas:
 

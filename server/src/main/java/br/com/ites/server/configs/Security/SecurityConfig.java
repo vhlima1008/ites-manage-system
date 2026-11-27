@@ -112,6 +112,7 @@ public class SecurityConfig {
                                                 "/auth/password/reset/verify",
                                                 "/auth/password/reset",
                                                 "/auth/email/confirm",
+                                                "/auth/demand-notifications/confirm",
                                                 "/auth/browser/login",
                                                 "/auth/browser/login/2fa",
                                                 "/auth/browser/password/forgot",

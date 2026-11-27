@@ -31,6 +31,7 @@ import type {
 import { AccountLayout } from "@/layout/AccountLayout"
 import { PasswordInput } from "./components/PasswordInput"
 import { SubmitButton } from "./components/SubmitButton"
+import { DemandNotificationSettings } from "./components/DemandNotificationSettings"
 import { errorMessage, passwordError, validEmail } from "./lib/validation"
 
 const dateTime = new Intl.DateTimeFormat("pt-BR", {
@@ -321,6 +322,8 @@ export default function AccountSecurityPage() {
                   ? "Consulte os dados do perfil e gerencie sua conta."
                   : section === "connected"
                     ? "Gerencie as contas vinculadas neste navegador."
+                    : section === "notifications"
+                      ? "Defina se deseja receber avisos por e-mail sobre suas demandas."
                     : "Esta categoria ainda não possui configurações disponíveis."}
             </p>
           </div>
@@ -805,7 +808,10 @@ export default function AccountSecurityPage() {
               )}
             </section>
           ) : null}
-          {section === "notifications" || section === "preferences" ? (
+          {section === "notifications" ? (
+            <DemandNotificationSettings />
+          ) : null}
+          {section === "preferences" ? (
             <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
               Nenhuma configuração disponível nesta categoria no momento.
             </div>

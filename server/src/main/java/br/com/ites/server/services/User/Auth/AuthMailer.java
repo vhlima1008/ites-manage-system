@@ -64,6 +64,29 @@ public class AuthMailer {
         send(email, subject, subject, body, null, null);
     }
 
+    public void demandNotificationConfirmation(String email, String token) {
+        send(
+                email,
+                "Confirme os avisos de demandas",
+                "Confirme seu endereço",
+                "Confirme que este endereço pertence a você e que deseja receber avisos gerais sobre demandas.",
+                "Confirmar avisos",
+                link("/conta/notificacoes-demandas/confirmar", token));
+    }
+
+    public void demandDecisionNotice(String email) {
+        send(
+                email,
+                "Há uma atualização em sua área",
+                "Atualização disponível",
+                "Há uma atualização em sua área de solicitações. Acesse sua conta para consultar com segurança.",
+                "Acessar minhas demandas",
+                UriComponentsBuilder.fromUriString(baseUrl)
+                        .path("/conta/demandas")
+                        .build()
+                        .toUriString());
+    }
+
     private void send(
             String email, String subject, String title, String body, String label, String url) {
         events.publishEvent(new Mail(email, subject, title, body, label, url));
@@ -80,29 +103,34 @@ public class AuthMailer {
     /** Evita enviar mensagens para alterações que sofreram rollback. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void deliver(Mail mail) {
+        deliverNow(mail);
+    }
+
+    private void deliverNow(Mail mail) {
         try {
-            String title = HtmlUtils.htmlEscape(mail.title());
-            String body = HtmlUtils.htmlEscape(mail.body());
-            String action =
-                    mail.url() == null
-                            ? ""
-                            : "<p><a href=\""
-                                    + HtmlUtils.htmlEscape(mail.url())
-                                    + "\">"
-                                    + HtmlUtils.htmlEscape(mail.label())
-                                    + "</a></p>";
-            String html =
-                    "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><body><h1>"
-                            + title
-                            + "</h1><p>"
-                            + body
-                            + "</p>"
-                            + action
-                            + "<p>Se você não solicitou esta ação, ignore esta"
-                            + " mensagem.</p></body></html>";
-            gateway.send(mail.to(), mail.subject(), html);
+            gateway.send(mail.to(), mail.subject(), render(mail));
         } catch (Exception e) {
-            log.error("Falha ao enviar e-mail transacional de autenticação", e);
+            log.error("Falha ao enviar e-mail transacional", e);
         }
+    }
+
+    private static String render(Mail mail) {
+        String title = HtmlUtils.htmlEscape(mail.title());
+        String body = HtmlUtils.htmlEscape(mail.body());
+        String action =
+                mail.url() == null
+                        ? ""
+                        : "<p><a href=\""
+                                + HtmlUtils.htmlEscape(mail.url())
+                                + "\">"
+                                + HtmlUtils.htmlEscape(mail.label())
+                                + "</a></p>";
+        return "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><body><h1>"
+                + title
+                + "</h1><p>"
+                + body
+                + "</p>"
+                + action
+                + "<p>Se você não solicitou esta ação, ignore esta mensagem.</p></body></html>";
     }
 }

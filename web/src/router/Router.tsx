@@ -33,6 +33,9 @@ const ResetPasswordPage = lazy(
 const EmailConfirmPage = lazy(
   () => import("@/pages/auth/EmailConfirmPage"),
 )
+const DemandNotificationConfirmPage = lazy(
+  () => import("@/pages/auth/DemandNotificationConfirmPage"),
+)
 
 // ─── Páginas privadas ────────────────────────────────────────────────────────
 
@@ -99,6 +102,10 @@ function AppRoutes() {
             <Route
               path={webPaths.emailConfirm}
               element={<EmailConfirmPage />}
+            />
+            <Route
+              path={webPaths.demandNotificationsConfirm}
+              element={<DemandNotificationConfirmPage />}
             />
           </Route>
 

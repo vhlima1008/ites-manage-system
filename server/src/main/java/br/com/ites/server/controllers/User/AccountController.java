@@ -3,6 +3,7 @@ package br.com.ites.server.controllers.User;
 import br.com.ites.server.services.User.Auth.AccountService;
 import br.com.ites.server.services.User.Auth.AuthProblem;
 import br.com.ites.server.services.User.Auth.AuthService;
+import br.com.ites.server.services.User.Auth.DemandNotificationPreferenceService;
 import br.com.ites.server.services.User.Auth.SessionService;
 import br.com.ites.server.services.User.Auth.TwoFactorService;
 import br.com.ites.server.utils.pagination.PageResponse;
@@ -35,6 +36,7 @@ public class AccountController {
     private final AccountService account;
     private final SessionService sessions;
     private final TwoFactorService twoFactor;
+    private final DemandNotificationPreferenceService demandNotifications;
     private final BrowserSessions browser;
     private final Set<String> allowedOrigins;
 
@@ -42,11 +44,13 @@ public class AccountController {
             AccountService account,
             SessionService sessions,
             TwoFactorService twoFactor,
+            DemandNotificationPreferenceService demandNotifications,
             BrowserSessions browser,
             @Value("${auth.browser.allowed-origins}") String origins) {
         this.account = account;
         this.sessions = sessions;
         this.twoFactor = twoFactor;
+        this.demandNotifications = demandNotifications;
         this.browser = browser;
         this.allowedOrigins =
                 Arrays.stream(origins.split(","))
@@ -110,6 +114,24 @@ public class AccountController {
             @Valid @RequestBody AuthRequests.ChangeEmail request) {
         account.requestEmailChange(
                 userId(jwt), request.newEmail(), request.currentPassword(), request.code());
+    }
+
+    @GetMapping("/demand-notifications")
+    public DemandNotificationPreferenceService.PreferenceResponse demandNotificationPreference(
+            @AuthenticationPrincipal Jwt jwt) {
+        return demandNotifications.preference(userId(jwt));
+    }
+
+    @PostMapping("/demand-notifications")
+    public DemandNotificationPreferenceService.PreferenceResponse requestDemandNotificationConfirmation(
+            @AuthenticationPrincipal Jwt jwt) {
+        return demandNotifications.requestConfirmation(userId(jwt));
+    }
+
+    @DeleteMapping("/demand-notifications")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disableDemandNotifications(@AuthenticationPrincipal Jwt jwt) {
+        demandNotifications.disable(userId(jwt));
     }
 
     @DeleteMapping

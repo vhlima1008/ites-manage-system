@@ -11,6 +11,7 @@ import type {
   ChangeEmailPayload,
   ChangePasswordPayload,
   DeleteAccountPayload,
+  DemandNotificationPreference,
   LoginOutcome,
   RecoveryCodes,
   TwoFactorProof,
@@ -248,6 +249,40 @@ export const authApi = {
       "POST",
       body,
       token,
+    ),
+
+  /** Consulta a confirmação e a preferência dos avisos de demandas. */
+  demandNotificationPreference: (
+    token: string,
+  ): Promise<DemandNotificationPreference> =>
+    request<DemandNotificationPreference>(
+      apiPaths.auth.demandNotifications,
+      "GET",
+      undefined,
+      token,
+    ),
+
+  /** Solicita um link para confirmar o endereço e ativar os avisos. */
+  requestDemandNotificationConfirmation: (
+    token: string,
+  ): Promise<DemandNotificationPreference> =>
+    request<DemandNotificationPreference>(
+      apiPaths.auth.demandNotifications,
+      "POST",
+      undefined,
+      token,
+    ),
+
+  /** Desativa os avisos e invalida links de confirmação pendentes. */
+  disableDemandNotifications: (token: string): Promise<void> =>
+    request<void>(apiPaths.auth.demandNotifications, "DELETE", undefined, token),
+
+  /** Confirma o endereço e ativa os avisos a partir do link recebido por e-mail. */
+  confirmDemandNotifications: (token: string): Promise<{ confirmed: boolean }> =>
+    request<{ confirmed: boolean }>(
+      apiPaths.auth.confirmDemandNotifications,
+      "POST",
+      { token },
     ),
 
   /** Exclui a conta mediante confirmação das credenciais. */

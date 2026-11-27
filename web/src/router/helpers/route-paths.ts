@@ -13,6 +13,7 @@ export const webPaths = {
   forgotPassword: "/esqueci-senha",
   resetPassword: "/redefinir-senha",
   emailConfirm: "/conta/email/confirmar",
+  demandNotificationsConfirm: "/conta/notificacoes-demandas/confirmar",
 
   accountSettings: "/conta/configuracoes",
 
@@ -42,6 +43,7 @@ const AUTH_RETURN_BLOCKED_PATHS: readonly string[] = [
   webPaths.forgotPassword,
   webPaths.resetPassword,
   webPaths.emailConfirm,
+  webPaths.demandNotificationsConfirm,
 ]
 
 /**

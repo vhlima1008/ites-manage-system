@@ -68,6 +68,8 @@ COMMIT;
 COMMIT;
 \ir ../../../server/src/main/resources/db/migration/V31__allow_project_route_prefix_audit_event.sql
 COMMIT;
+\ir ../../../server/src/main/resources/db/migration/V32__demand_decision_email_notifications.sql
+COMMIT;
 \set AUTOCOMMIT on
 
 \echo 'Migrações oficiais aplicadas.'

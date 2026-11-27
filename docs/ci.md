@@ -4,6 +4,6 @@ O workflow `.github/workflows/ci.yml` executa em pull requests para `main`, em a
 
 O job agregado `CI / ci-success` falha se qualquer uma dessas etapas estiver com falha, cancelada ou ignorada. A CI não aciona implantação de produção nem usa credenciais do Dokploy. A implantação em uma VPS é uma operação separada, descrita em [implantação](deployment.md).
 
-A validação local desta revisão também executa o percurso `database/coursework/run_product.sql` em PostgreSQL descartável, com as migrações atuais até V31. O runner oficial mantém a cobertura da criação limpa do banco pela suíte Testcontainers e pelo smoke test do Compose.
+A validação local desta revisão também executa o percurso `database/coursework/run_product.sql` em PostgreSQL descartável, com as migrações atuais até V32. A execução FEAT-002 em 27/11/2026 passou em PostgreSQL 16, com 36 tabelas, seis gatilhos e a nova preferência de notificação desligada por padrão. O runner oficial mantém a cobertura da criação limpa do banco pela suíte Testcontainers e pelo smoke test do Compose.
 
 Para bloquear efetivamente merges no GitHub, uma pessoa administradora do repositório precisa ativar proteção da branch ou ruleset para `main` e tornar `CI / ci-success` uma verificação obrigatória. Ative exigência de pull request, branch atualizada antes do merge e bloqueio de merges quando a verificação estiver pendente ou falhar. A configuração remota não pode ser criada pelo workflow e precisa ser conferida nas configurações do repositório.
