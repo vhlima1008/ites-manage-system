@@ -4,14 +4,20 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_DATABASE:-ites}
-      POSTGRES_USER: ${DB_USERNAME:-ites}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      POSTGRES_USER: ${DB_BOOTSTRAP_USERNAME:-ites_bootstrap}
+      POSTGRES_PASSWORD: ${DB_BOOTSTRAP_PASSWORD:?Defina DB_BOOTSTRAP_PASSWORD no arquivo .env}
+      DB_USERNAME: ${DB_USERNAME:-ites_runtime}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      DB_MIGRATION_USERNAME: ${DB_MIGRATION_USERNAME:-ites_migrator}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Defina DB_MIGRATION_PASSWORD no arquivo .env}
+      DB_BOOTSTRAP_USERNAME: ${DB_BOOTSTRAP_USERNAME:-ites_bootstrap}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./database/bootstrap_app_roles.sh:/docker-entrypoint-initdb.d/010-bootstrap-app-roles.sh:ro
     healthcheck:
       test:
         - CMD-SHELL
-        - pg_isready -U ${DB_USERNAME:-ites} -d ${DB_DATABASE:-ites}
+        - pg_isready -U ${DB_BOOTSTRAP_USERNAME:-ites_bootstrap} -d ${DB_DATABASE:-ites}
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,8 +34,10 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: ${DB_DATABASE:-ites}
-      DB_USERNAME: ${DB_USERNAME:-ites}
+      DB_USERNAME: ${DB_USERNAME:-ites_runtime}
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      DB_MIGRATION_USERNAME: ${DB_MIGRATION_USERNAME:-ites_migrator}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Defina DB_MIGRATION_PASSWORD no arquivo .env}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Defina AUTH_JWT_SECRET no arquivo .env}
       AUTH_TOTP_ENCRYPTION_KEY: ${AUTH_TOTP_ENCRYPTION_KEY:?Defina AUTH_TOTP_ENCRYPTION_KEY no arquivo .env}
       AUTH_BROWSER_ORIGINS: ${AUTH_BROWSER_ORIGINS:-http://localhost:3000}

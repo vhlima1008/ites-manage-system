@@ -27,6 +27,8 @@ flowchart LR
 
 Flyway em `server/src/main/resources/db/migration/` é a única fonte operacional das migrações. `database/coursework/product/01_apply_migrations.sql` inclui esses mesmos arquivos, em ordem, para permitir inspeção isolada do schema atualizado; não mantém uma cópia das tabelas nem registra um histórico Flyway. `database/coursework/run_all.sql` preserva o exercício acadêmico independente e `run_product.sql` orquestra a inspeção do schema operacional. Nenhum deles substitui as migrações da aplicação.
 
+No Compose, o papel de bootstrap do PostgreSQL não é enviado ao backend. O Flyway usa `DB_MIGRATION_USERNAME` e `DB_MIGRATION_PASSWORD`; o datasource da aplicação usa `DB_USERNAME` e `DB_PASSWORD`. A role runtime não tem superusuário, criação de banco/papéis ou permissão de DDL no schema público. Para bancos novos, os papéis e grants são inicializados automaticamente; volumes existentes requerem backup e execução administrativa de `database/bootstrap_app_roles.sh` antes da atualização.
+
 ## Identidade e autorização
 
 A autenticação por sessão é compartilhada entre as áreas da plataforma. Os papéis e as concessões são persistidos no PostgreSQL. A afiliação a uma organização não concede acesso administrativo. O backend valida cada operação protegida e restringe demandas ao solicitante proprietário.

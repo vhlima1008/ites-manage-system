@@ -143,7 +143,7 @@ O script `database/coursework/academic/05_security.sql` cria papéis de grupo se
 - `ites_migration`: privilégios de alteração de schema para execução controlada de migrações.
 - `ites_database_admin`: administração dos objetos acadêmicos; não deve ser concedido à aplicação.
 
-O arquivo `database/coursework/academic/08_provision_users.sql` cria contas LOGIN associadas aos quatro grupos com `\password`, que solicita senha sem registrá-la no repositório. Esse provisionamento foi executado interativamente em banco temporário com credenciais descartáveis; os quatro logins autenticaram e seus acessos foram testados. O banco do produto ainda usa a mesma conta para Flyway e runtime; a separação descrita aqui é do modelo acadêmico e continua pendente de aplicação à infraestrutura integrada.
+O arquivo `database/coursework/academic/08_provision_users.sql` cria contas LOGIN associadas aos quatro grupos com `\password`, que solicita senha sem registrá-la no repositório. Esse provisionamento foi executado interativamente em banco temporário com credenciais descartáveis; os quatro logins autenticaram e seus acessos foram testados. No Compose do produto, `DB_BOOTSTRAP_USERNAME` fica restrita ao serviço PostgreSQL, `DB_MIGRATION_USERNAME` é usada pelo Flyway e `DB_USERNAME` opera a aplicação com permissões de leitura e escrita, sem DDL. O bootstrap está em `database/bootstrap_app_roles.sh`; volumes existentes exigem backup e execução administrativa antes da atualização.
 
 Aplicação, permissões de negócio e papéis do PostgreSQL são camadas diferentes. As permissões da aplicação determinam quem pode decidir demandas; as roles do banco limitam o que uma conexão técnica consegue fazer. Os scripts negam acesso PUBLIC, usam privilégios por coluna/tabela, restringem funções/procedimentos e disponibilizam relatórios somente por agregação. As verificações executam `SET ROLE` para testar acesso autorizado e negações de escrita, leitura sensível, DDL e integridade referencial.
 
@@ -157,5 +157,5 @@ Pendências documentadas:
 - O diagrama lógico exportado continua descrevendo o modelo acadêmico de 12 tabelas; o schema operacional possui 36 tabelas e deve ser consultado pelas migrações Flyway ou pelo percurso isolado `run_product.sql`.
 - As contas LOGIN foram exercitadas somente em banco descartável, com senhas temporárias que não foram preservadas; isso não valida a gestão de segredos de produção.
 - O modelo lógico nesta pasta representa o schema acadêmico; falta diagrama abrangente e sincronizado do schema real do produto.
-- O runtime da aplicação ainda precisa ser separado da identidade proprietária usada pelas migrações.
+- O papel de migração é proprietário do schema e é utilizado no startup para executar Flyway; a credencial runtime não tem permissão de DDL. A validação Compose com PostgreSQL 16 está registrada no log FIX-001.
 - Não há evidência de implantação Dokploy/VPS.

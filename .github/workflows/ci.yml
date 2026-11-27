@@ -56,18 +56,30 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Validar Compose
         env:
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
         run: docker compose config --quiet
       - name: Construir imagens
         env:
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
         run: docker compose build
       - name: Iniciar a aplicação e aguardar os health checks
         env:
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
           DB_PASSWORD: ci-dummy-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
@@ -137,27 +149,73 @@ jobs:
               else:
                   raise AssertionError(f"A rota protegida aceitou chamada anônima: {path}")
           PY
+      - name: Validar separação entre credenciais de runtime e migração
+        env:
+          DB_DATABASE: ites
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_USERNAME: ites_runtime
+          DB_PASSWORD: ci-dummy-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
+          AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+          AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+        run: |
+          migration_owner=$(docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
+            -tA -c "SELECT tableowner FROM pg_tables WHERE schemaname='public' AND tablename='flyway_schema_history'")
+          test "$migration_owner" = "$DB_MIGRATION_USERNAME"
+          docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
+            -c "SELECT 1 FROM institutional_pages LIMIT 1"
+          if docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
+            -c 'CREATE TABLE public.__ci_runtime_role_probe(id integer)' >/dev/null 2>&1; then
+            echo "A credencial de runtime conseguiu criar uma tabela." >&2
+            exit 1
+          fi
+          docker compose exec -T -e PGPASSWORD="$DB_MIGRATION_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_MIGRATION_USERNAME" -d "$DB_DATABASE" \
+            -c 'BEGIN; CREATE TABLE public.__ci_migration_role_probe(id integer); ROLLBACK;'
+          docker compose exec -T -e PGPASSWORD="$DB_BOOTSTRAP_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_BOOTSTRAP_USERNAME" -d "$DB_DATABASE" \
+            -c "CREATE TABLE public.__ci_legacy_owner_probe(id bigserial PRIMARY KEY); CREATE TYPE public.__ci_legacy_owner_type AS ENUM ('READY'); CREATE FUNCTION public.__ci_legacy_owner_function() RETURNS integer LANGUAGE SQL IMMUTABLE AS 'SELECT 1'"
+          docker compose exec -T postgres /docker-entrypoint-initdb.d/010-bootstrap-app-roles.sh
+          transferred=$(docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql \
+            -h 127.0.0.1 -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" -tA \
+            -c "SELECT count(*) FROM (SELECT c.relowner::regrole::text AS object_owner FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('__ci_legacy_owner_probe','__ci_legacy_owner_probe_id_seq') UNION ALL SELECT t.typowner::regrole::text FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' AND t.typname='__ci_legacy_owner_type' UNION ALL SELECT p.proowner::regrole::text FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='__ci_legacy_owner_function') owners WHERE object_owner='$DB_MIGRATION_USERNAME'")
+          test "$transferred" = 4
       - name: Confirmar persistência do banco após recriar os contêineres
         env:
           DB_DATABASE: ites
-          DB_USERNAME: ites
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_USERNAME: ites_runtime
           DB_PASSWORD: ci-dummy-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
           INITIAL_ADMIN_EMAIL: ci-admin@ites.invalid
           INITIAL_ADMIN_PASSWORD: "N7!qR4#zV9@kP2"
         run: |
-          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
+          docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql -h 127.0.0.1 \
+            -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
             -c "INSERT INTO institutional_pages(slug,title) VALUES ('ci-volume-probe','Verificação de volume')"
           docker compose down
           docker compose up --detach --wait --wait-timeout 180
-          persisted=$(docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
+          persisted=$(docker compose exec -T -e PGPASSWORD="$DB_PASSWORD" postgres psql -h 127.0.0.1 \
+            -v ON_ERROR_STOP=1 -U "$DB_USERNAME" -d "$DB_DATABASE" \
             -tA -c "SELECT count(*) FROM institutional_pages WHERE slug='ci-volume-probe'")
           test "$persisted" = 1
       - name: Encerrar os serviços de CI
         if: always()
         env:
           DB_PASSWORD: ci-dummy-password
+          DB_BOOTSTRAP_USERNAME: ites_bootstrap
+          DB_BOOTSTRAP_PASSWORD: ci-bootstrap-password
+          DB_MIGRATION_USERNAME: ites_migrator
+          DB_MIGRATION_PASSWORD: ci-migration-password
           AUTH_JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
           AUTH_TOTP_ENCRYPTION_KEY: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
           INITIAL_ADMIN_EMAIL: ci-admin@ites.invalid

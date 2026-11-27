@@ -68,7 +68,7 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 
 1. O conteúdo legado de notícias, eventos, biblioteca e publicações ainda é parcialmente estático e depende de revisão/conteúdo aprovado para migração. Telas operacionais e de conta permanecem internas por definição. Um modelo geral de publicação privada e grants por página ainda não existe.
 2. A publicação em Dokploy/VPS ainda não foi executada neste ambiente.
-3. As credenciais operacionais do banco ainda precisam ser segregadas das credenciais que aplicam migrações antes de produção.
+3. O Compose usa papéis separados de bootstrap, migração e runtime. Volumes existentes precisam receber o provisionamento administrativo documentado antes de atualizar a aplicação.
 4. Os scripts acadêmicos e o diagrama ainda não representam o esquema operacional completo; catálogos semânticos finitos têm exceções de contagem documentadas.
 5. A proteção obrigatória da branch depende de configuração no GitHub e da execução do workflow no remoto.
 6. Contas são criadas internamente; e-mail transacional e notificações de decisão ainda não estão configurados como fluxo de produto.
@@ -79,7 +79,7 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 1. Executar testes reais de navegador para consulta de respostas, painel e impressão em PDF.
 2. Executar a pipeline no GitHub e configurar as verificações obrigatórias da branch protegida.
 3. Completar reconciliação e aceite acadêmico do modelo de dados.
-4. Separar credenciais de banco para migração e runtime antes da implantação de produção.
+4. Antes da atualização de produção, fazer backup e executar `database/bootstrap_app_roles.sh` no volume existente conforme `docs/deployment.md`.
 5. Preparar domínio, HTTPS, backups e segredos no Dokploy; nenhuma publicação em VPS foi executada.
 
 ## Limitações desta evolução

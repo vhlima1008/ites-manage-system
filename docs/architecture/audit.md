@@ -14,6 +14,7 @@ O frontend concentra o portal público, as áreas de solicitantes e de administr
 - Páginas institucionais com rascunho, prévia, publicação e retirada do ar.
 - Catálogo controlado de blocos e propriedades validadas antes da persistência.
 - Compose com serviços web, API e banco, volume persistente e verificações de saúde.
+- Credenciais PostgreSQL separadas para bootstrap, migração Flyway e runtime; a role de runtime não pode alterar o schema.
 
 ## Limites e riscos conhecidos
 
@@ -24,4 +25,4 @@ O frontend concentra o portal público, as áreas de solicitantes e de administr
 
 ## Diretrizes de evolução
 
-Manter uma única identidade e persistência, reforçar a segregação entre credenciais de migração e runtime, ampliar a cobertura ponta a ponta e atualizar esta auditoria quando os limites descritos forem resolvidos.
+Manter uma única identidade e persistência, preservar a segregação de credenciais do PostgreSQL, ampliar a cobertura ponta a ponta e atualizar esta auditoria quando os limites descritos forem resolvidos.

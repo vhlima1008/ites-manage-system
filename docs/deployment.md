@@ -6,7 +6,7 @@ A configuração usa três serviços: `web` (Nginx com frontend estático), `ser
 
 1. Instale Docker Engine e o plugin Compose na VPS.
 2. Disponibilize o repositório e crie `.env` a partir de `.env.example`.
-3. Defina `DB_PASSWORD` forte e dois segredos Base64 independentes, gerados por `openssl rand -base64 32`.
+3. Defina senhas fortes e diferentes para `DB_BOOTSTRAP_PASSWORD`, `DB_PASSWORD` e `DB_MIGRATION_PASSWORD`, além de dois segredos Base64 independentes, gerados por `openssl rand -base64 32`.
 4. Defina `AUTH_BROWSER_ORIGINS` e `APP_BASE_URL` para o domínio HTTPS definitivo e `AUTH_COOKIE_SECURE=true`.
 5. Configure `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` antes da primeira inicialização. O backend cria essa conta uma única vez, já verificada, e associa o papel de administrador. Guarde a senha inicial em um canal seguro e troque-a após o primeiro acesso.
 6. A equipe administradora cria contas de solicitantes na área autenticada de usuários e papéis. O cadastro público não está habilitado. O e-mail só é necessário para funções transacionais que forem configuradas, como recuperação de conta; convites de organização devem ser aceitos por uma pessoa autenticada.
@@ -17,3 +17,18 @@ No Dokploy, crie uma aplicação Docker Compose ligada ao repositório e a `comp
 Faça backup consistente do PostgreSQL antes de atualizações de esquema, por exemplo com `pg_dump` executado no contêiner e guardado fora da VPS. Teste restauração em ambiente isolado. Reverter uma imagem não reverte automaticamente migrações: planeje compatibilidade de esquema antes do rollback. Nunca restaure dados acadêmicos em produção.
 
 A execução local segue o [README](../README.md). A configuração de Dokploy ainda precisa de teste em uma instância real; não há evidência de publicação em VPS.
+
+## Papéis e credenciais do PostgreSQL
+
+O Compose mantém três papéis distintos: `DB_BOOTSTRAP_USERNAME` administra o PostgreSQL e fica somente no contêiner do banco; `DB_MIGRATION_USERNAME` é usado pelo Flyway durante a inicialização; `DB_USERNAME` é a credencial de runtime do backend. O inicializador cria o papel de runtime sem privilégios de superusuário, criação de bancos ou papéis, e sem permissão de DDL no schema `public`. O papel de migração é proprietário do banco/schema e recebe grants padrão para conceder ao runtime apenas leitura e escrita de dados.
+
+Em um banco novo, `database/bootstrap_app_roles.sh` é executado automaticamente pelo entrypoint do PostgreSQL. O script também pode ser executado novamente para atualizar papéis/grants. Em volume existente, faça e valide um backup primeiro, configure `DB_BOOTSTRAP_USERNAME` e `DB_BOOTSTRAP_PASSWORD` com uma conta administrativa que já exista nesse banco, escolha credenciais novas para runtime e migração e aplique o provisionamento antes de iniciar a nova versão da aplicação:
+
+```sh
+docker compose stop server web
+docker compose up -d postgres
+docker compose exec -T postgres /docker-entrypoint-initdb.d/010-bootstrap-app-roles.sh
+docker compose up -d server web
+```
+
+O provisionamento transfere a propriedade de objetos do banco para o papel de migração e altera somente metadados de autorização; execute-o apenas no banco de aplicação, com backup consistente e credencial administrativa. Não reutilize a senha de bootstrap como senha de runtime. A credencial de bootstrap não é entregue ao backend.
