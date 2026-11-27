@@ -10,11 +10,6 @@ import {
   type InlineEditor,
 } from "@/utils/blocks/shared/inline-editing"
 
-const DEFAULT_HERO_IMAGE =
-  "https://cdn.shadcnblocks.com/shadcnblocks/image-set/modern/company-benefits/photo-1-3x4.jpg"
-const DEFAULT_HERO_ALT =
-  "Duas pessoas conversando diante de um laptop em uma sala envidraçada"
-
 export function HeroSplitBlock({
   props: p,
   editor,
@@ -23,8 +18,8 @@ export function HeroSplitBlock({
   editor?: InlineEditor
 }) {
   const sectionId = useId()
-  const imageUrl = safeImageUrl(p.imageUrl || DEFAULT_HERO_IMAGE)
-  const imageAlt = p.imageAlt || DEFAULT_HERO_ALT
+  const imageUrl = safeImageUrl(p.imageUrl ?? "")
+  const imageAlt = p.imageAlt || ""
   const link = (
     <Button
       nativeButton={false}
@@ -100,9 +95,6 @@ export function HeroSplitBlock({
           <div>
             {heading}
             <div className="my-7">{link}</div>
-            <p className="mb-8 text-xs text-muted-foreground">
-              No credit card required · Made for your next idea
-            </p>
           </div>
           {art}
         </div>

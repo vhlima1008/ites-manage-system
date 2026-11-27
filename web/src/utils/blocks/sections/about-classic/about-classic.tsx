@@ -10,11 +10,6 @@ import {
   type InlineEditor,
 } from "@/utils/blocks/shared/inline-editing"
 
-const DEFAULT_ABOUT_IMAGE =
-  "https://cdn.shadcnblocks.com/shadcnblocks/image-set/modern/workplace-photos/photo-2.jpg"
-const DEFAULT_ABOUT_ALT =
-  "Colegas conversando ao redor de laptops em uma mesa de madeira"
-
 export function AboutClassicBlock({
   props: p,
   editor,
@@ -23,8 +18,8 @@ export function AboutClassicBlock({
   editor?: InlineEditor
 }) {
   const sectionId = useId()
-  const imageUrl = safeImageUrl(p.imageUrl || DEFAULT_ABOUT_IMAGE)
-  const imageAlt = p.imageAlt || DEFAULT_ABOUT_ALT
+  const imageUrl = safeImageUrl(p.imageUrl ?? "")
+  const imageAlt = p.imageAlt || ""
   const link = (
     <Button
       nativeButton={false}
@@ -99,9 +94,6 @@ export function AboutClassicBlock({
         <div className="max-w-2xl">
           {heading}
           <div className="mt-7">{link}</div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            No credit card required · Made for your next idea
-          </p>
         </div>
         <div className="overflow-hidden rounded-2xl border bg-muted">{art}</div>
       </div>

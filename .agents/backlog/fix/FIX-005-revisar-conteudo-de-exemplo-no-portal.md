@@ -19,3 +19,7 @@ As capturas do portal e do editor identificaram microtexto em inglês (“No cre
 ## Observação
 
 O conteúdo publicado não foi alterado durante a revisão para evitar inventar texto ou publicar imagens sem validação institucional.
+
+## Progresso em 27/11/2026
+
+Removidos os microtextos promocionais em inglês e as fotos externas padrão dos renderizadores `HeroClassic`, `HeroSplit` e `AboutClassic`. O estado sem imagem agora usa o placeholder geométrico existente. Rascunho e publicação persistidos foram preservados. O cartão continua `pending` até receber texto institucional aprovado, mídia autorizada e validação responsiva/acessível.
