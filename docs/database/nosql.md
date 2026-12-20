@@ -126,12 +126,12 @@ O script falha com mensagem clara se algum resultado divergir do esperado e pode
 | Consulta | Descrição | Estágios |
 |---|---|---|
 | Indicador | Demandas por situação | `$group`, `$sort` |
-| B1 | Em andamento por organização e situação | `$match`, `$group` |
+| B1 | Em atendimento por organização | `$match`, `$group` |
 | B2 | Decisões por responsável | `$unwind`, `$group` com `$cond` |
 | B3 | Serviços por setor (mais de uma demanda) | `$group`, `$match` (como `HAVING`) |
 | C1 | Organizações com demanda aceita (`EXISTS`) | `$match`, `$group` |
 | C2 | Solicitantes acima da média | `$group`, `$setWindowFields` (MongoDB 5.0+) |
-| C3 | Urgência alta em artesanato (`IN`) | `$match` em subdocumento |
+| C3 | Demandas de urgência alta em artesanato (`IN`) | `$match` em subdocumento |
 
 Nenhuma precisa de `JOIN`, pois os dados relacionados estão embutidos.
 
@@ -147,3 +147,17 @@ Nenhuma precisa de `JOIN`, pois os dados relacionados estão embutidos.
 ## 8. Evidências
 
 O arquivo `evidence/apd4-nosql-mongodb-execucao.txt` é gerado com o comando da seção 4 e deve ser versionado junto com os scripts.
+
+## Projeção opcional do PostgreSQL operacional
+
+`export_operational.sql` extrai um snapshot coerente em uma única consulta. `import_operational.js` recria a projeção em `ites_projecao.demandas`, usando uma coleção de estágio, índices e troca da coleção só após a carga. Essa base difere da demonstração `ites_nosql`: preserva UUIDs e códigos operacionais, recalcula os dados embutidos a cada carga e omite e-mail e WhatsApp. O PostgreSQL é autoritativo. A interface de produção continua lendo o PostgreSQL.
+
+Execute com credenciais PostgreSQL de leitura para demandas, usuários, organizações e eventos, e credenciais MongoDB restritas à base de projeção. Conceda `read` aos consumidores e limite a escrita à identidade de importação. Use um único importador por base e proteja o snapshot, que contém dados operacionais.
+
+```sh
+umask 077
+psql -XAt --file database/nosql/export_operational.sql > ites-operational.json
+ITES_SNAPSHOT_FILE="$PWD/ites-operational.json" mongosh --file database/nosql/import_operational.js
+```
+
+Configure as conexões com o mecanismo de credenciais do ambiente. A carga é periódica apenas se o operador a agendar. Repita a extração e a importação juntas para atualizar dados e remover da projeção os registros que já não existirem na origem. Um erro de carga preserva a coleção publicada. Para liberar uma coleção de estágio deixada por interrupção abrupta, confirme que nenhum importador está ativo antes de removê-la.

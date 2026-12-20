@@ -18,7 +18,8 @@ e2e/
     ├── st02-registrar-demanda.spec.ts   # ST02 — HU04 — CT06 a CT12
     ├── st03-acompanhar-demandas.spec.ts # ST03 — HU05 — CT13 e CT14
     ├── st04-decidir-demanda.spec.ts     # ST04 — HU06/HU07 — CT15 a CT21 e CT25
-    └── st05-portal-publico.spec.ts      # ST05 — HU01 — CT22 a CT24
+    ├── st05-portal-publico.spec.ts      # ST05 — HU01 — CT22 a CT24
+    └── st06-perfil-relatorios.spec.ts   # ST06 — HU03/HU10 — CT26 e CT27
 ```
 
 ## Execução automática (GitHub Actions)
@@ -26,7 +27,7 @@ e2e/
 O job `e2e` do arquivo `.github/workflows/ci.yml` roda a cada push e pull request na `main`:
 
 1. sobe a aplicação com `docker compose up`;
-2. instala o Playwright e executa os 25 casos;
+2. instala o Playwright e executa os 27 casos;
 3. mostra o resumo (aprovados e reprovados) na página da execução;
 4. publica o artefato **relatorio-testes-e2e**, com o relatório HTML, o JSON dos resultados, as capturas de tela e o trace das falhas.
 
@@ -80,6 +81,6 @@ Variáveis opcionais: `E2E_BASE_URL` (padrão `http://localhost:3000`), `E2E_CHA
 
 ## Observações importantes
 
-- **Limite de logins do servidor:** a API aceita 20 logins por IP a cada 5 minutos e 5 por e-mail a cada 15 minutos. Por isso os testes rodam em série, só no Chromium. Cada suíte cria contas novas e reaproveita a mesma sessão entre os seus casos. Uma execução completa faz cerca de 11 logins. Espere 5 minutos entre execuções completas seguidas.
+- **Limite de logins do servidor:** a API aceita 20 logins por IP a cada 5 minutos e 5 por e-mail a cada 15 minutos. Por isso os testes rodam em série, só no Chromium. Cada suíte cria contas novas e reaproveita a mesma sessão entre os seus casos. Uma execução completa faz cerca de 14 logins. Espere 5 minutos entre execuções completas seguidas.
 - **Dados isolados:** cada execução cria contas com e-mail único (`e2e.<suíte>.<sufixo>@example.com`). Rode sempre em ambiente de teste, nunca em produção.
 - **Conta de administrador:** é usada só para preparar dados pela API, com um login por execução, e não pode ter verificação em duas etapas ativa.

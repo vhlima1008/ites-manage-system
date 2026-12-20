@@ -8,6 +8,8 @@ O modelo acadêmico desta pasta é executável em PostgreSQL e independente do s
 
 O SGBD é PostgreSQL, compatível com a infraestrutura do produto. A validação documentada aqui foi executada em PostgreSQL 16. Os requisitos têm como fonte o [documento de referência da ITES](../requirements/proposta-portal-e-sistema-de-gestao-ites.pdf) (*Proposta de Desenvolvimento do Portal Web e Sistema de Gestão da ITES*).
 
+O [modelo operacional V30](operational-model.md) registra as tabelas e chaves estrangeiras usadas pela aplicação. O modelo a seguir descreve a entrega acadêmica.
+
 ## Modelo lógico
 
 O modelo contém 12 tabelas. `users` e `organizations` se relacionam com demandas e páginas; papéis e permissões formam relações N:N por tabelas de associação; eventos preservam decisões, concessões e publicações. Imagem exportada: [PNG](logical-model.png) e [SVG](logical-model.svg).
@@ -95,7 +97,7 @@ As consultas estão em `database/coursework/03_queries.sql`. Cada comando tem us
 
 ### Três consultas com JOIN
 
-1. **B1** — Demandas em andamento por organização e situação (`JOIN`, `WHERE`, `GROUP BY`, `count`): volume e andamento por grupo, sem as recusadas e canceladas.
+1. **B1** — Demandas no estado Em atendimento, agrupadas por organização (`JOIN`, `WHERE`, `GROUP BY`, `count`).
 2. **B2** — Decisões registradas por responsável, com o número de recusas (`JOIN` com o histórico, `count`, `FILTER`): distribuição das análises entre a equipe.
 3. **B3** — Serviços mais solicitados por setor econômico (`JOIN`, `GROUP BY`, `HAVING count(*) > 1`): diferencia o setor da organização do serviço pedido à ITES.
 
@@ -103,7 +105,7 @@ As consultas estão em `database/coursework/03_queries.sql`. Cada comando tem us
 
 1. **C1** — `EXISTS`: organizações que têm ao menos uma demanda aceita para atendimento.
 2. **C2** — Comparação com subconsulta escalar: solicitantes cujo número de demandas supera a média entre os solicitantes.
-3. **C3** — `IN` aninhado: solicitantes com demanda de urgência alta ligada a organizações de artesanato.
+3. **C3** — `IN`: código, serviço, situação e solicitante de cada demanda de urgência alta ligada a uma organização de artesanato.
 
 As três categorias de consultas são executadas pelo `run_all.sql`. A evidência [`apd1-estrutura-dados-consultas-postgresql16.txt`](evidence/apd1-estrutura-dados-consultas-postgresql16.txt), gerada pelo script `09_apd1_evidencias.sql`, mostra a estrutura de cada tabela, todos os dados inseridos e cada consulta seguida do seu resultado.
 

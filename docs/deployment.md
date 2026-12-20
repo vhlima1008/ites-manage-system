@@ -17,3 +17,22 @@ No Dokploy, crie uma aplicação Docker Compose ligada ao repositório e a `comp
 Faça backup consistente do PostgreSQL antes de atualizações de esquema, por exemplo com `pg_dump` executado no contêiner e guardado fora da VPS. Teste restauração em ambiente isolado. Reverter uma imagem não reverte automaticamente migrações: planeje compatibilidade de esquema antes do rollback. Nunca restaure dados acadêmicos em produção.
 
 A execução local segue o [README](../README.md). A configuração de Dokploy ainda precisa de teste em uma instância real; não há evidência de publicação em VPS.
+
+## Credenciais do PostgreSQL e recuperação
+
+Em produção, provisione duas contas LOGIN distintas, ambas sem privilégios de superusuário. A conta de migração deve possuir o schema da aplicação e seus objetos. A conta de runtime deve receber somente os grants da aplicação. Em banco existente, confira e ajuste o ownership com o administrador antes de trocar as credenciais. Mantenha a conta de administração do PostgreSQL fora das credenciais da API.
+
+1. Aplique as migrações com a conta proprietária do schema em uma primeira inicialização isolada, sem tráfego público.
+2. Crie a conta de runtime com senha definida pelo gerenciador de segredos ou `\password`. Execute `psql -X -v runtime_role=ites_runtime -f database/grant_runtime.sql` na base como a conta de migração. Aplique os grants com as migrações em dia. Reexecute o script após criar tabelas em novas migrações.
+3. Em Dokploy, configure `SPRING_PROFILES_ACTIVE=production`, `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD`, `DB_RUNTIME_USERNAME` e `DB_RUNTIME_PASSWORD`. Use a conta de migração exclusivamente para Flyway e a de runtime para o datasource. O perfil exige cookie seguro. Configure `APP_BASE_URL` e `AUTH_BROWSER_ORIGINS` com a origem HTTPS pública.
+4. Verifique em homologação o login, a fila, a criação de demanda e o histórico. A conta de runtime deve receber erro ao alterar o schema, modificar eventos ou consultar `flyway_schema_history`.
+
+Exemplo de backup para uma máquina com acesso ao projeto Compose e credenciais da base. Execute com uma conta autorizada a ler todos os objetos. Armazene o arquivo em destino protegido e fora do host de produção.
+
+```sh
+umask 077
+docker compose exec -T postgres pg_dump -U ites -d ites -Fc > ites.dump
+pg_restore --list ites.dump
+```
+
+Para testar a recuperação, crie um banco vazio em uma instância PostgreSQL isolada e execute `pg_restore --exit-on-error --no-owner --no-acl --dbname=ites_restore ites.dump`. Compare as contagens de demandas, eventos e versões Flyway com a origem. Reaplique ownership e grants com as contas do ambiente de recuperação e execute os smoke tests antes de liberar tráfego. Registre duração, data do último backup recuperável e frequência de execução. A restauração local usada na auditoria não comprova recuperação da infraestrutura real.

@@ -31,3 +31,12 @@ Relaciona cada requisito aos casos de teste, ao procedimento, ao script automati
 | HU01 / CA03 — página inexistente | CT24 | ST05 / PT05 | `st05-portal-publico.spec.ts` (`-g CT24`) | Aprovado | Aprovado |
 
 Detalhes de cada execução e das falhas F01 e F02 no [relatório de execução](05-relatorio-de-execucao.md).
+
+## Cobertura adicionada após a auditoria
+
+| Requisito | Caso | Suíte | Verificação |
+|---|---|---|---|
+| HU03 — Manter os dados do perfil | CT26 | ST06 | Edita nome e WhatsApp em Configurações, salva e recarrega o perfil |
+| HU10 — Exportar relatório individual | CT27 | ST06 | Filtra a demanda pelo código, abre o relatório e baixa um arquivo com assinatura PDF |
+
+Os dois casos estão em [st06-perfil-relatorios.spec.ts](../../e2e/tests/st06-perfil-relatorios.spec.ts).
