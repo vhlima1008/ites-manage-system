@@ -30,31 +30,47 @@ public class DemandService {
         }
         if (request.organizationId() != null) {
             Boolean associated = jdbc.queryForObject("""
-                    SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=? AND user_id=?)
+                    SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=? AND user_id=? AND state='ACTIVE')
                     """, Boolean.class, request.organizationId(), userId);
             if (!Boolean.TRUE.equals(associated)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organização não associada ao solicitante");
             }
+        }
+        String description = trimWhitespace(request.description());
+        String capacityOther = request.capacityOther() == null ? null : trimWhitespace(request.capacityOther());
+        if (description.codePointCount(0, description.length()) < 10) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A descrição deve ter pelo menos 10 caracteres.");
+        }
+        if ("OTHER".equals(request.capacity()) && (capacityOther == null || capacityOther.isEmpty())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descreva sua condição.");
         }
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
                     INSERT INTO demands(id,requester_id,organization_id,capacity,capacity_other,service,description,urgency)
                     VALUES(?,?,?,?,?,?,?,?)
-                    """, id, userId, request.organizationId(), request.capacity(), request.capacityOther(),
-                    request.service(), request.description(), request.urgency());
+                    """, id, userId, request.organizationId(), request.capacity(), capacityOther,
+                    request.service(), description, request.urgency());
         } catch (org.springframework.dao.DataIntegrityViolationException error) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados da demanda inválidos", error);
         }
         return getOwned(userId, id);
     }
 
+    private static String trimWhitespace(String value) {
+        return value.replaceAll("(?U)^\\s+|\\s+$", "");
+    }
+
     public List<Map<String, Object>> listOwned(UUID userId) {
+        return listOwned(userId, 0);
+    }
+
+    public List<Map<String, Object>> listOwned(UUID userId, int page) {
         return jdbc.queryForList("""
                 SELECT d.id,d.code,d.capacity,d.service,d.description,d.urgency,d.status,d.organization_id,d.created_at,d.updated_at,
                        (SELECT e.justification FROM demand_events e WHERE e.demand_id=d.id ORDER BY e.occurred_at DESC LIMIT 1) AS decision_justification
-                FROM demands d WHERE requester_id=? ORDER BY created_at DESC LIMIT 100
-                """, userId);
+                FROM demands d WHERE requester_id=? ORDER BY d.created_at DESC, d.id DESC LIMIT 100 OFFSET ?
+                """, userId, pageOffset(page));
     }
 
     public Map<String, Object> getOwned(UUID userId, UUID id) {
@@ -69,14 +85,28 @@ public class DemandService {
     }
 
     public List<Map<String, Object>> listForReview(UUID userId, String status) {
+        return listForReview(userId, status, null, 0);
+    }
+
+    public List<Map<String, Object>> listForReview(UUID userId, String status, String search, int page) {
         access.require(userId, "demands.read");
+        String term = search == null ? "" : search.strip();
         return jdbc.queryForList("""
                 SELECT d.id,d.code,d.service,d.description,d.urgency,d.status,d.review_notes,d.created_at,
                        u.first_name,u.last_name,u.email,o.name AS organization_name
                 FROM demands d JOIN users u ON u.id=d.requester_id
                 LEFT JOIN organizations o ON o.id=d.organization_id
-                WHERE (? IS NULL OR d.status=?) ORDER BY d.created_at DESC LIMIT 100
-                """, status, status);
+                WHERE (CAST(? AS varchar) IS NULL OR d.status=?)
+                  AND strpos(lower(concat_ws(' ', d.code, d.service, d.description, u.first_name, u.last_name, o.name)), lower(?)) > 0
+                ORDER BY d.created_at DESC, d.id DESC LIMIT 100 OFFSET ?
+                """, status, status, term, pageOffset(page));
+    }
+
+    private static long pageOffset(int page) {
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Página inválida");
+        }
+        return page * 100L;
     }
 
     public void classify(UUID actorId, UUID id, String notes) {

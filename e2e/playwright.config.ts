@@ -10,7 +10,7 @@ import { defineConfig, devices } from "@playwright/test"
  *
  * Os testes rodam em série (workers: 1) e somente no Chromium porque o
  * servidor limita os logins a 20 por IP a cada 5 minutos e a 5 por e-mail a
- * cada 15 minutos. Uma execução completa faz cerca de 11 logins.
+ * cada 15 minutos. Uma execução completa faz cerca de 14 logins.
  */
 export default defineConfig({
   testDir: "./tests",

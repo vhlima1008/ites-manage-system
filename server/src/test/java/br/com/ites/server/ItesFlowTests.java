@@ -71,6 +71,66 @@ class ItesFlowTests {
     }
 
     @Test
+    void demandManagerCanSearchUnfilteredQueueAndDecideWithoutAdministrativeGrants() throws Exception {
+        String requester = register();
+        String manager = register();
+        UUID managerId = userId(manager);
+        jdbc.update("""
+                INSERT INTO app_user_roles(user_id, role_id)
+                SELECT ?, id FROM app_roles WHERE code = 'DEMAND_MANAGER'
+                """, managerId);
+
+        var request = new java.util.HashMap<>(Map.of(
+                "capacity", "GROUP", "service", "Formação", "description", "\tFeiraabc\t", "urgency", "HIGH"));
+        mvc.perform(post("/ites/demands").header("Authorization", requester)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        request.put("description", "Busca literal " + UUID.randomUUID());
+        JsonNode demand = json.readTree(mvc.perform(post("/ites/demands").header("Authorization", requester)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        String id = demand.path("id").asText();
+        JsonNode rows = json.readTree(mvc.perform(get("/ites/demands/review")
+                .param("search", demand.path("code").asText()).header("Authorization", manager))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(1, rows.size());
+        assertEquals(id, rows.get(0).path("id").asText());
+
+        mvc.perform(patch("/ites/demands/" + id + "/classification").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("notes", "Triagem concluída"))))
+                .andExpect(status().isOk());
+        mvc.perform(post("/ites/demands/" + id + "/decision").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("status", "Recusada", "justification", "Fora do escopo"))))
+                .andExpect(status().isOk());
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update("DELETE FROM demand_events WHERE demand_id = ?", UUID.fromString(id)));
+        mvc.perform(get("/ites/roles").header("Authorization", manager)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void accountContactProfilePersistsOnlyForItsOwner() throws Exception {
+        String requester = register();
+        String other = register();
+        String payload = json.writeValueAsString(Map.of(
+                "firstName", "Nome atualizado", "lastName", "Solicitante", "whatsapp", "+55 21 99999-0000"));
+        mvc.perform(put("/auth/account/profile").contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/auth/account/profile").header("Authorization", requester)
+                .contentType(MediaType.APPLICATION_JSON).content(payload)).andExpect(status().isOk());
+        JsonNode profile = json.readTree(mvc.perform(get("/auth/account/profile").header("Authorization", requester))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("Nome atualizado", profile.path("firstName").asText());
+        assertEquals("+55 21 99999-0000", profile.path("whatsapp").asText());
+        JsonNode otherProfile = json.readTree(mvc.perform(get("/auth/account/profile").header("Authorization", other))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertNotEquals(profile.path("firstName").asText(), otherProfile.path("firstName").asText());
+        assertTrue(otherProfile.path("whatsapp").isNull());
+    }
+
+    @Test
     void rootProjectSeparatesDraftAndPublicationAndRequiresAdministrator() throws Exception {
         String requester = register();
         String admin = register();
@@ -97,6 +157,11 @@ class ItesFlowTests {
         String original = project.at("/document/pages/0/blocks/0/props/title").asText();
         var document = (tools.jackson.databind.node.ObjectNode) project.get("document").deepCopy();
         ((tools.jackson.databind.node.ObjectNode) document.at("/pages/0/blocks/0/props")).put("title", original + " teste");
+        var extraPage = document.withArray("pages").addObject();
+        extraPage.put("id", UUID.randomUUID().toString());
+        extraPage.put("name", "Nova seção institucional");
+        extraPage.put("slug", "nova-secao-institucional");
+        extraPage.putArray("blocks");
         String change = json.writeValueAsString(Map.of("revision", project.get("revision").asLong(), "document", document));
         mvc.perform(patch("/projects/" + projectId).header("Authorization", requester)
                 .header("X-Organization-Id", organizationId).contentType(MediaType.APPLICATION_JSON).content(change))
@@ -104,6 +169,7 @@ class ItesFlowTests {
         mvc.perform(patch("/projects/" + projectId).header("Authorization", admin)
                 .header("X-Organization-Id", organizationId).contentType(MediaType.APPLICATION_JSON).content(change))
                 .andExpect(status().isOk());
+        mvc.perform(get("/ites/pages/nova-secao-institucional")).andExpect(status().isNotFound());
         JsonNode publishedBefore = json.readTree(mvc.perform(get("/ites/pages/inicio"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertEquals(original, json.readTree(publishedBefore.get("document").asText())
@@ -114,6 +180,9 @@ class ItesFlowTests {
         mvc.perform(post("/projects/" + projectId + "/publication").header("Authorization", admin)
                 .header("X-Organization-Id", organizationId).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk());
+        JsonNode extraPublished = json.readTree(mvc.perform(get("/ites/pages/nova-secao-institucional"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("Nova seção institucional", extraPublished.path("title").asText());
         JsonNode publishedAfter = json.readTree(mvc.perform(get("/ites/pages/inicio"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertEquals(original + " teste", json.readTree(publishedAfter.get("document").asText())

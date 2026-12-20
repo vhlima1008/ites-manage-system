@@ -120,7 +120,7 @@ jobs:
 
   ci-success:
     if: always()
-    needs: [web, server, deployment]
+    needs: [web, server, deployment, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Exigir sucesso de todas as verificações
@@ -128,10 +128,12 @@ jobs:
           WEB_RESULT: ${{ needs.web.result }}
           SERVER_RESULT: ${{ needs.server.result }}
           DEPLOYMENT_RESULT: ${{ needs.deployment.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
         run: |
           test "$WEB_RESULT" = success
           test "$SERVER_RESULT" = success
           test "$DEPLOYMENT_RESULT" = success
+          test "$E2E_RESULT" = success
 
   e2e:
     # Testes de sistema (E2E) com Playwright contra a aplicação real em Docker.
@@ -178,7 +180,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Executar testes E2E
         id: testes
-        continue-on-error: true
         working-directory: e2e
         run: npx playwright test
       - name: Resumo dos resultados

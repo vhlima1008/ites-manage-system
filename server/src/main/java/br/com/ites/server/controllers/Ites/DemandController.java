@@ -23,8 +23,8 @@ public class DemandController {
     }
 
     @GetMapping
-    public List<Map<String,Object>> mine(@AuthenticationPrincipal Jwt jwt) {
-        return demands.listOwned(UUID.fromString(jwt.getSubject()));
+    public List<Map<String,Object>> mine(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue="0") int page) {
+        return demands.listOwned(UUID.fromString(jwt.getSubject()), page);
     }
 
     @GetMapping("/{id}")
@@ -33,8 +33,11 @@ public class DemandController {
     }
 
     @GetMapping("/review")
-    public List<Map<String,Object>> review(@AuthenticationPrincipal Jwt jwt, @RequestParam(required=false) String status) {
-        return demands.listForReview(UUID.fromString(jwt.getSubject()), status);
+    public List<Map<String,Object>> review(@AuthenticationPrincipal Jwt jwt,
+                                           @RequestParam(required=false) String status,
+                                           @RequestParam(required=false) String search,
+                                           @RequestParam(defaultValue="0") int page) {
+        return demands.listForReview(UUID.fromString(jwt.getSubject()), status, search, page);
     }
 
     public record Classification(String notes) {}

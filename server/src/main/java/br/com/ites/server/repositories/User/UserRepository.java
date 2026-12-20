@@ -64,6 +64,23 @@ public class UserRepository {
                 LocalDateTime.now(ZoneOffset.UTC), user.getId());
     }
 
+    public record ContactProfile(String firstName, String lastName, String whatsapp) {}
+
+    public Optional<ContactProfile> findContactProfile(UUID id) {
+        return jdbc.query("""
+                SELECT first_name, last_name, whatsapp FROM users WHERE id = ? AND active
+                """, (rs, row) -> new ContactProfile(rs.getString(1), rs.getString(2), rs.getString(3)), id)
+                .stream().findFirst();
+    }
+
+    public boolean updateContactProfile(UUID id, ContactProfile profile) {
+        return jdbc.update("""
+                UPDATE users SET first_name = ?, last_name = ?, whatsapp = ?, updated_at = ?
+                WHERE id = ? AND active
+                """, profile.firstName(), profile.lastName(), profile.whatsapp(),
+                LocalDateTime.now(ZoneOffset.UTC), id) == 1;
+    }
+
     public void delete(UserEntity user) { jdbc.update("DELETE FROM users WHERE id = ?", user.getId()); }
 
     private Optional<UserEntity> one(String sql, Object parameter) {

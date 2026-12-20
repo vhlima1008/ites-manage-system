@@ -7,6 +7,7 @@ import br.com.ites.server.repositories.User.RecoveryCodeRepository;
 import br.com.ites.server.repositories.User.RefreshTokenRepository;
 import br.com.ites.server.repositories.User.TwoFactorRepository;
 import br.com.ites.server.repositories.User.UserRepository;
+import br.com.ites.server.repositories.User.UserRepository.ContactProfile;
 import br.com.ites.server.repositories.User.UserSessionRepository;
 import br.com.ites.server.repositories.Web.Project.ProjectRepository;
 import br.com.ites.server.services.Organization.OrganizationAuditEventService;
@@ -103,6 +104,24 @@ public class AccountService {
                 "Senha alterada",
                 "Sua senha foi alterada e suas sessões anteriores foram encerradas.");
         return auth.open(user, client);
+    }
+
+    public ContactProfile contactProfile(UUID userId) {
+        return users.findContactProfile(userId).orElseThrow(AuthProblem::unauthorized);
+    }
+
+    public ContactProfile updateContactProfile(UUID userId, String firstName, String lastName, String whatsapp) {
+        firstName = firstName.strip();
+        lastName = lastName.strip();
+        whatsapp = whatsapp == null || whatsapp.isBlank() ? null : whatsapp.strip();
+        if (firstName.isEmpty() || lastName.isEmpty() ||
+                (whatsapp != null && (!whatsapp.matches("[+0-9 ()-]+") ||
+                        !whatsapp.replaceAll("[^0-9]", "").matches("[0-9]{8,15}")))) {
+            throw new AuthProblem(HttpStatus.BAD_REQUEST, "INVALID_PROFILE", "Confira o nome, o sobrenome e o WhatsApp.");
+        }
+        ContactProfile contact = new ContactProfile(firstName, lastName, whatsapp);
+        if (!users.updateContactProfile(userId, contact)) throw AuthProblem.unauthorized();
+        return contact;
     }
 
     @Transactional(readOnly = true)

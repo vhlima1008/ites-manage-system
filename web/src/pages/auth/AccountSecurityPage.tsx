@@ -20,7 +20,7 @@ import { useInfinitePage } from "@/hooks/use-infinite-page"
 import InfiniteScroll from "react-infinite-scroll-component"
 import { useAuth } from "@/context/auth/auth.context"
 import { webPaths } from "@/router/helpers/route-paths"
-import { authApi } from "@/services/auth/auth.service"
+import { authApi, type ContactProfile } from "@/services/auth/auth.service"
 import type {
   AuthSession,
   BrowserAccount,
@@ -73,6 +73,25 @@ export default function AccountSecurityPage() {
   const [section, setSection] = useState<
     "security" | "account" | "connected" | "notifications" | "preferences"
   >("security")
+
+  const [profile, setProfile] = useState<ContactProfile | null>(null)
+
+  useEffect(() => {
+    if (!accessToken || section !== "account") return
+    let current = true
+    authApi.contactProfile(accessToken)
+      .then(value => { if (current) setProfile(value) })
+      .catch(() => { if (current) setError("Não foi possível carregar o perfil.") })
+    return () => { current = false }
+  }, [accessToken, section])
+
+  async function saveProfile(event: FormEvent) {
+    event.preventDefault()
+    if (!accessToken || !profile) return
+    await run(async () => {
+      setProfile(await authApi.updateContactProfile(accessToken, profile))
+    }, "Perfil atualizado.")
+  }
 
   const loadSessions = useCallback(
     (page: number, size: number) => {
@@ -727,6 +746,18 @@ export default function AccountSecurityPage() {
               <p className="text-sm break-all text-muted-foreground">
                 {user?.email}
               </p>
+              {profile && <form className="space-y-3" onSubmit={event => void saveProfile(event)}>
+                <label className="block">Nome
+                  <Input required maxLength={80} value={profile.firstName} onChange={firstName => setProfile({ ...profile, firstName })} />
+                </label>
+                <label className="block">Sobrenome
+                  <Input required maxLength={80} value={profile.lastName} onChange={lastName => setProfile({ ...profile, lastName })} />
+                </label>
+                <label className="block">WhatsApp
+                  <Input type="tel" maxLength={24} value={profile.whatsapp ?? ""} onChange={whatsapp => setProfile({ ...profile, whatsapp })} />
+                </label>
+                <Button type="submit" disabled={busy}>Salvar perfil</Button>
+              </form>}
             </section>
           ) : null}
           {section === "account" ? (

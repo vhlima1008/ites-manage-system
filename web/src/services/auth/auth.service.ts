@@ -100,7 +100,13 @@ async function request<T>(
  * Operações de autenticação, cadastro, recuperação de acesso,
  * gerenciamento de sessões, conta e verificação em duas etapas.
  */
+export type ContactProfile = { firstName: string; lastName: string; whatsapp: string | null }
+
 export const authApi = {
+  contactProfile: (token: string) =>
+    request<ContactProfile>("/api/auth/account/profile", "GET", undefined, token),
+  updateContactProfile: (token: string, profile: ContactProfile) =>
+    request<ContactProfile>("/api/auth/account/profile", "PUT", profile, token),
 
   /** Renova as credenciais de acesso da sessão atual. */
   refresh: (): Promise<AccessGrant> =>

@@ -1,5 +1,6 @@
 package br.com.ites.server.controllers.User;
 
+import br.com.ites.server.repositories.User.UserRepository.ContactProfile;
 import br.com.ites.server.services.User.Auth.AccountService;
 import br.com.ites.server.services.User.Auth.AuthProblem;
 import br.com.ites.server.services.User.Auth.AuthService;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -53,6 +56,21 @@ public class AccountController {
                         .map(String::trim)
                         .filter(s -> !s.isEmpty())
                         .collect(Collectors.toUnmodifiableSet());
+    }
+
+    public record UpdateProfile(
+            @NotBlank @Size(max = 80) String firstName,
+            @NotBlank @Size(max = 80) String lastName,
+            @Size(max = 24) String whatsapp) {}
+
+    @GetMapping("/profile")
+    public ContactProfile profile(@AuthenticationPrincipal Jwt jwt) {
+        return account.contactProfile(userId(jwt));
+    }
+
+    @PutMapping("/profile")
+    public ContactProfile updateProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfile profile) {
+        return account.updateContactProfile(userId(jwt), profile.firstName(), profile.lastName(), profile.whatsapp());
     }
 
     @GetMapping("/sessions")

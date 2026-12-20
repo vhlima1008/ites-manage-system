@@ -52,6 +52,16 @@ public class InstitutionalPageController {
             if (root.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Página não publicada");
             return root.getFirst();
         }
+        var projectPage = jdbc.queryForList("""
+                SELECT p.id, page.value->>'slug' AS slug, page.value->>'name' AS title,
+                       v.id AS version_id, v.version_number AS revision, v.document::text AS document
+                FROM projects p JOIN publications pub ON pub.project_id=p.id AND pub.active
+                JOIN publication_versions v ON v.publication_id=pub.id AND v.version_number=pub.current_version
+                CROSS JOIN LATERAL jsonb_array_elements(v.document->'pages') WITH ORDINALITY AS page(value, position)
+                WHERE p.site_role='ROOT' AND page.position > 1 AND page.value->>'slug'=?
+                ORDER BY page.position LIMIT 1
+                """, slug);
+        if (!projectPage.isEmpty()) return projectPage.getFirst();
         List<Map<String,Object>> rows = jdbc.queryForList("""
                 SELECT p.id,p.slug,p.title,v.id AS version_id,v.revision,v.document::text AS document
                 FROM institutional_pages p JOIN institutional_page_versions v ON v.id=p.published_version_id

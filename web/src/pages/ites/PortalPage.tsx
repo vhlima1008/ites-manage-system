@@ -30,6 +30,9 @@ export default function PortalPage() {
   const canEditPages = Boolean(accessToken && rootProject?.token === accessToken)
   return <main className="ites-page">
     <header className="ites-header"><strong>ITES · IFRJ Niterói</strong><nav>{canEditPages && <Link to={`/editor/${rootProject!.id}`}>Editar página inicial</Link>}<Link to="/entrar">Entrar</Link><Link to="/cadastro">Solicitar acesso</Link><Link to="/demandas">Minhas demandas</Link></nav></header>
+    {!!published?.pages.slice(1).length && <nav aria-label="Páginas institucionais" className="ites-toolbar">
+      {published.pages.slice(1).map(page => <Link key={page.id} to={`/institucional/${encodeURIComponent(page.slug)}`}>{page.name}</Link>)}
+    </nav>}
     {published?.pages[0] ? <PageContent page={published.pages[0]} /> : <section className="ites-card" role="status"><h1>{unavailable ? "Portal temporariamente indisponível" : "Carregando portal institucional…"}</h1><p>{unavailable ? "A equipe responsável está verificando a publicação institucional." : ""}</p><Link to="/entrar">Acessar a plataforma</Link></section>}
   </main>
 }

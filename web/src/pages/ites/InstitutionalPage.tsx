@@ -12,10 +12,18 @@ export default function InstitutionalPage() {
   const [message, setMessage] = useState("")
   useEffect(() => {
     if (!slug) return
-    fetch(`/api/ites/pages/${encodeURIComponent(slug)}`)
+    const controller = new AbortController()
+    fetch(`/api/ites/pages/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then(async response => { if (!response.ok) throw new Error(); return response.json() as Promise<{ title: string; document: string }> })
-      .then(result => { const raw = JSON.parse(result.document) as BuilderDocument; setDocument({ ...raw, pages: raw.pages.map(page => ({ ...page, blocks: page.blocks.map(block => ({ ...block, props: { ...definitions.get(block.definitionId)?.defaults, ...block.props } })) })) }); setTitle(result.title) })
-      .catch(() => setMessage("Esta página ainda não foi publicada."))
+      .then(result => { const raw = JSON.parse(result.document) as BuilderDocument; setDocument({ ...raw, pages: raw.pages.map(page => ({ ...page, blocks: page.blocks.map(block => ({ ...block, props: { ...definitions.get(block.definitionId)?.defaults, ...block.props } })) })) }); setTitle(result.title); setMessage("") })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setDocument(null)
+        setTitle("")
+        setMessage("Esta página ainda não foi publicada.")
+      })
+    return () => controller.abort()
   }, [slug])
-  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/demandas">Enviar demanda</Link></header><h1>{title}</h1>{message && <p role="status">{message}</p>}{document?.pages[0] && <PageContent page={document.pages[0]} />}</main>
+  const page = document?.pages.find(item => item.slug === slug) ?? document?.pages[0]
+  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/demandas">Enviar demanda</Link></header><h1>{title}</h1>{message && <p role="status">{message}</p>}{page && <PageContent page={page} />}</main>
 }
