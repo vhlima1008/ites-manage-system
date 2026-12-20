@@ -45,14 +45,13 @@ ORDER BY slug;
 -- PARTE B - CONSULTAS COM JOIN, AGRUPAMENTO, AGREGAÇÃO E FILTRO
 -- ---------------------------------------------------------------------
 
--- B1. Demandas em andamento por organização e situação
---     (exclui as recusadas e canceladas).
+-- B1. Demandas em atendimento, agrupadas por organização.
 SELECT o.name AS organizacao,
        d.status AS situacao,
        count(*) AS total
 FROM organizations o
 JOIN demands d ON d.organization_id = o.id
-WHERE d.status NOT IN ('Recusada', 'Cancelada')
+WHERE d.status = 'Em atendimento'
 GROUP BY o.id, o.name, d.status
 ORDER BY o.name, d.status;
 
@@ -101,18 +100,12 @@ WHERE (SELECT count(*) FROM demands d WHERE d.requester_id = u.id) >
       (SELECT avg(c) FROM (SELECT count(*) AS c FROM demands GROUP BY requester_id) q)
 ORDER BY demandas DESC, u.name;
 
--- C3. (IN aninhado) Solicitantes com demanda de urgência alta ligada a
---     organizações do setor de artesanato.
-SELECT u.name
-FROM users u
-WHERE u.id IN (
-        SELECT d.requester_id
-        FROM demands d
-        WHERE d.urgency = 'HIGH'
-          AND d.organization_id IN (
-                SELECT o.id
-                FROM organizations o
-                WHERE o.economic_sector = 'artesanato'
-              )
-      )
-ORDER BY u.name;
+-- C3. (IN) Demandas de urgência alta ligadas a organizações de artesanato.
+SELECT d.code, d.service, d.status, u.name AS solicitante
+FROM demands d
+JOIN users u ON u.id = d.requester_id
+WHERE d.urgency = 'HIGH'
+  AND d.organization_id IN (
+      SELECT o.id FROM organizations o WHERE o.economic_sector = 'artesanato'
+  )
+ORDER BY d.code;

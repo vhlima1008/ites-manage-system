@@ -12,12 +12,12 @@ mostrar(bd.demandas.aggregate([
   { $group: { _id: '$situacao', total: { $sum: 1 } } }, { $sort: { total: -1, _id: 1 } },
   { $project: { _id: 0, situacao: '$_id', total: 1 } }]));
 
-secao('B1 - Em andamento por organização e situação (exclui recusadas e canceladas)');
+secao('B1 - Em atendimento por organização e situação');
 mostrar(bd.demandas.aggregate([
-  { $match: { organizacao: { $ne: null }, situacao: { $nin: ['Recusada', 'Cancelada'] } } },
-  { $group: { _id: { organizacao: '$organizacao.nome', situacao: '$situacao' }, total: { $sum: 1 } } },
+  { $match: { organizacao: { $ne: null }, situacao: 'Em atendimento' } },
+  { $group: { _id: { id: '$organizacao.organizacao_id', organizacao: '$organizacao.nome', situacao: '$situacao' }, total: { $sum: 1 } } },
   { $sort: { '_id.organizacao': 1, '_id.situacao': 1 } },
-  { $project: { _id: 0, organizacao: '$_id.organizacao', situacao: '$_id.situacao', total: 1 } }, { $limit: 10 }]));
+  { $project: { _id: 0, organizacao: '$_id.organizacao', situacao: '$_id.situacao', total: 1 } }]));
 
 secao('B2 - Decisões (aceites e recusas) por responsável, a partir do histórico');
 mostrar(bd.demandas.aggregate([
@@ -37,7 +37,8 @@ mostrar(bd.demandas.aggregate([
 secao('C1 - Organizações com ao menos uma demanda aceita (EXISTS)');
 mostrar(bd.demandas.aggregate([
   { $match: { situacao: 'Aceita para atendimento', organizacao: { $ne: null } } },
-  { $group: { _id: '$organizacao.nome' } }, { $sort: { _id: 1 } }, { $project: { _id: 0, organizacao: '$_id' } }]));
+  { $group: { _id: '$organizacao.organizacao_id', organizacao: { $first: '$organizacao.nome' } } },
+  { $sort: { organizacao: 1 } }, { $project: { _id: 0, organizacao: 1 } }]));
 
 secao('C2 - Solicitantes com mais demandas do que a média');
 mostrar(bd.demandas.aggregate([
@@ -49,7 +50,8 @@ mostrar(bd.demandas.aggregate([
 secao('C3 - Urgência alta em organizações de artesanato (IN)');
 mostrar(bd.demandas.aggregate([
   { $match: { urgencia: 'HIGH', 'organizacao.setor_economico': 'artesanato' } },
-  { $group: { _id: '$solicitante.nome' } }, { $sort: { _id: 1 } }, { $project: { _id: 0, nome: '$_id' } }]));
+  { $sort: { codigo: 1 } },
+  { $project: { _id: 0, codigo: 1, servico: 1, situacao: 1, solicitante: '$solicitante.nome' } }]));
 
 secao('Plano de execução: fila por situação usa o índice?');
 const plano = bd.demandas.find({ situacao: 'Pendente' }).sort({ criado_em: -1 }).explain('queryPlanner');

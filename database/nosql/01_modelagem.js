@@ -13,7 +13,7 @@ bd.demandas.drop();
 bd.createCollection('demandas', {
   validationLevel: 'strict',
   validationAction: 'error',
-  validator: { $jsonSchema: {
+  validator: { $and: [{ $jsonSchema: {
     bsonType: 'object',
     required: ['codigo', 'solicitante', 'condicao', 'servico', 'descricao', 'urgencia', 'situacao', 'historico', 'criado_em', 'atualizado_em'],
     properties: {
@@ -43,7 +43,16 @@ bd.createCollection('demandas', {
           ocorrido_em: { bsonType: 'date' } } } },
       criado_em: { bsonType: 'date' },
       atualizado_em: { bsonType: 'date' },
-    } } },
+    } } }, {
+    $expr: {
+      $gte: [
+        { $strLenCP: { $trim: { input: {
+          $cond: [{ $eq: [{ $type: '$descricao' }, 'string'] }, '$descricao', ''],
+        } } } },
+        10,
+      ],
+    },
+  }] },
 });
 
 bd.demandas.createIndex({ codigo: 1 }, { unique: true, name: 'ux_demandas_codigo' });
