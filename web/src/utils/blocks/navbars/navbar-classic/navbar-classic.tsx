@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react"
+import { Menu, Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   NavigationMenu,
@@ -29,7 +29,7 @@ export function NavbarClassicBlock({ props: p, editor }: { props: BlockProps; ed
         {logo ? <InlineImage editor={editor} url={logo} alt={p.imageAlt ?? p.title}><img src={logo} alt={p.imageAlt ?? p.title} className="max-h-9 w-auto object-contain" /></InlineImage> : null}
         <InlineText editor={editor} focusable={false} target={{ kind: "property", key: "title" }} value={p.title} label="título do site" />
       </a>
-      <NavigationMenu className="hidden md:flex">
+      <NavigationMenu className="hidden min-[1200px]:flex">
         <NavigationMenuList>
           {topLevel.map((item) => {
             const children = childrenFor(item)
@@ -47,8 +47,9 @@ export function NavbarClassicBlock({ props: p, editor }: { props: BlockProps; ed
           })}
         </NavigationMenuList>
       </NavigationMenu>
-      <div className="flex items-center gap-2 md:hidden">
-        <Accordion className="flex flex-col gap-2">
+      <details className="group order-last basis-full min-[1200px]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 font-medium hover:bg-secondary"><Menu className="size-5" aria-hidden="true" /> Menu</summary>
+        <Accordion className="mt-3 flex flex-col gap-2 border-t pt-3">
           {topLevel.map((item) => {
             const children = childrenFor(item)
             return children.length ? <AccordionItem key={item.id} value={item.id} className="border-0">
@@ -57,7 +58,7 @@ export function NavbarClassicBlock({ props: p, editor }: { props: BlockProps; ed
             </AccordionItem> : <a key={item.id} {...linkProps(item)} className="text-sm">{item.title}</a>
           })}
         </Accordion>
-      </div>
+      </details>
       {p.showThemeToggle ? <Button type="button" variant="ghost" size="icon" aria-label="Alternar tema" onClick={() => window.dispatchEvent(new Event("builder:toggle-theme"))}>{<Sun className="hidden dark:block" aria-hidden="true" />}<Moon className="dark:hidden" aria-hidden="true" /></Button> : null}
     </nav>
   )
