@@ -4,6 +4,11 @@ import { useAuth } from "@/context/auth/auth.context"
 import { WorkAreaPageHeader } from "@/layout/WorkAreaPageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Search, X, Plus, ClipboardList, SearchX } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/motion/select"
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty"
+import { PageLoader } from "@/pages/auxiliary/PageLoader"
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 
 type Demand = { id: string; code: string; description: string; status: string; service: string; decision_justification?: string | null }
@@ -11,6 +16,7 @@ const statuses: Record<string, string> = { PENDING: "Pendente", ACCEPTED: "Aceit
 
 export default function DemandsPage() {
   const { accessToken } = useAuth()
+  const [selected, setSelected] = useState<Demand | null>(null)
   const [demands, setDemands] = useState<Demand[]>([])
   const [page, setPage] = useState(0)
   const [hasNext, setHasNext] = useState(false)
@@ -31,21 +37,18 @@ export default function DemandsPage() {
     return () => controller.abort()
   }, [accessToken, page, retry])
   const visible = demands.filter(demand => (!status || demand.status === status) && `${demand.code} ${demand.description} ${demand.service}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  return <main className="min-h-full bg-background p-5 text-foreground sm:p-8">
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <WorkAreaPageHeader title="Minhas solicitações" description="Consulte o andamento e as decisões da equipe sobre seus pedidos." action={<Button nativeButton={false} render={<Link to="/solicitar-demanda" />}>Nova solicitação</Button>} />
-      <section className="rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="tracking-title">
-        <div className="mb-5"><h2 id="tracking-title" className="text-lg font-semibold">Solicitações enviadas</h2><p className="mt-1 text-sm text-muted-foreground">Somente suas solicitações são exibidas. Abra um item para consultar os detalhes.</p></div>
-        <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_240px]">
-          <label className="grid gap-2 text-sm font-medium">Buscar nesta página<Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Código ITES, serviço ou descrição" /></label>
-          <label className="grid gap-2 text-sm font-medium">Situação<select className="h-9 rounded-lg border border-input bg-background px-3 text-sm" value={status} onChange={event => setStatus(event.target.value)}><option value="">Todas as situações</option>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        </div>
-        {loading ? <p role="status" className="py-12 text-center text-muted-foreground">Carregando solicitações…</p> : error ? <div role="alert" className="rounded-lg border border-destructive/30 p-5"><p>{error}</p><Button className="mt-3" variant="outline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</Button></div> : visible.length ? <div className="divide-y rounded-lg border">{visible.map(demand => <details key={demand.id} className="group p-4 open:bg-muted/30">
-          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-primary"><div><span className="font-semibold">{demand.code}</span><p className="mt-1 text-sm text-muted-foreground">{demand.service}</p></div><div className="flex items-center gap-3"><Badge variant="secondary">{statuses[demand.status] ?? demand.status}</Badge><span className="text-xs text-muted-foreground group-open:hidden">Ver detalhes</span></div></summary>
-          <dl className="mt-5 grid gap-4 border-t pt-4 text-sm"><div><dt className="font-medium">Sua solicitação</dt><dd className="mt-1 whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{demand.description}</dd></div><div><dt className="font-medium">Resposta da equipe</dt><dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{demand.decision_justification || "Nenhuma decisão registrada até o momento."}</dd></div></dl>
-        </details>)}</div> : <div className="rounded-lg border border-dashed px-6 py-12 text-center"><h3 className="font-medium">{demands.length ? "Nenhuma solicitação corresponde aos filtros" : "Nenhuma solicitação nesta página"}</h3><p className="mt-2 text-sm text-muted-foreground">{demands.length ? "Altere a busca ou a situação para ver outros resultados." : "Use Nova solicitação para enviar um pedido à equipe ITES."}</p></div>}
-        {(page > 0 || hasNext) && <nav className="mt-5 flex items-center justify-between gap-3" aria-label="Páginas das solicitações"><Button variant="outline" disabled={loading || page === 0} onClick={() => setPage(value => value - 1)}>Anterior</Button><span className="text-sm text-muted-foreground">Página {page + 1}</span><Button variant="outline" disabled={loading || !hasNext} onClick={() => setPage(value => value + 1)}>Próxima</Button></nav>}
-      </section>
+  const filtered = Boolean(query.trim() || status)
+  return <main id="tracking-main" className="mx-auto w-full max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10">
+    <WorkAreaPageHeader title="Minhas solicitações" description="Acompanhe o andamento dos pedidos enviados à equipe ITES." action={<Button className="w-full sm:w-auto" nativeButton={false} render={<Link to="/solicitar-demanda" />}><Plus aria-hidden="true" /> Nova solicitação</Button>} />
+    <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="relative min-w-0 flex-1"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input type="search" aria-label="Pesquisar solicitações nesta página" placeholder="Pesquisar nesta página…" className="border-border bg-muted/50 pr-10 pl-9" value={query} onChange={event => setQuery(event.target.value)} />{query && <Button variant="ghost" size="icon-sm" aria-label="Limpar pesquisa" className="absolute top-1/2 right-1 -translate-y-1/2" onClick={() => setQuery("")}><X aria-hidden="true" /></Button>}</div>
+      <Select value={status || "all"} onValueChange={value => setStatus(value === "all" ? "" : String(value))} className="sm:w-56"><SelectTrigger aria-label="Filtrar por situação" className="h-9 border-border bg-muted/50"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">Todas as situações</SelectItem>{Object.entries(statuses).map(([value,label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
+      <span role="status" className="shrink-0 text-sm text-muted-foreground tabular-nums">{visible.length} {visible.length === 1 ? "resultado" : "resultados"}</span>
     </div>
+    <section id="tracking-title" aria-label="Solicitações enviadas" aria-busy={loading}>
+      {loading ? <PageLoader layout="content" label="Carregando solicitações" className="mt-6 min-h-72" /> : error || !visible.length ? <Empty className="mt-8" role={error ? "alert" : undefined}><EmptyHeader><EmptyMedia variant="icon">{filtered ? <SearchX aria-hidden="true" /> : <ClipboardList aria-hidden="true" />}</EmptyMedia><EmptyTitle><h2>{error || (filtered ? "Nenhuma solicitação encontrada" : "Você ainda não tem solicitações nesta página")}</h2></EmptyTitle><EmptyDescription>{error ? "Verifique sua conexão e tente novamente." : filtered ? "Altere os filtros ou limpe a pesquisa para ver as solicitações." : "Envie uma solicitação para acompanhar o atendimento por aqui."}</EmptyDescription></EmptyHeader><EmptyContent>{error ? <Button onClick={() => setRetry(value => value + 1)}>Tentar novamente</Button> : filtered ? <Button variant="outline" onClick={() => { setQuery(""); setStatus("") }}>Limpar filtros</Button> : <Button nativeButton={false} render={<Link to="/solicitar-demanda" />}>Nova solicitação</Button>}</EmptyContent></Empty> : <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{visible.map(demand => <article key={demand.id} className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40"><div className="flex items-center justify-between gap-2"><ClipboardList className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" /><Badge variant="secondary">{statuses[demand.status] ?? demand.status}</Badge></div><h2 className="mt-4 break-words font-semibold">{demand.code}</h2><p className="mt-1 text-sm text-muted-foreground">{demand.service}</p><p className="mt-3 line-clamp-3 break-words text-sm text-muted-foreground">{demand.description}</p><Button variant="outline" className="mt-5 w-full" onClick={() => setSelected(demand)}>Ver detalhes<span className="sr-only"> de {demand.code}</span></Button></article>)}</div>}
+    </section>
+    {(page > 0 || hasNext) && <nav className="mt-6 flex items-center justify-between gap-3" aria-label="Páginas das solicitações"><Button variant="outline" disabled={loading || page === 0} onClick={() => setPage(value => value - 1)}>Anterior</Button><span className="text-sm text-muted-foreground">Página {page + 1}</span><Button variant="outline" disabled={loading || !hasNext} onClick={() => setPage(value => value + 1)}>Próxima</Button></nav>}
+    <Dialog open={selected !== null} onOpenChange={open => { if (!open) setSelected(null) }}><DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-xl"><DialogTitle>{selected?.code}</DialogTitle><DialogDescription>{selected?.service} · {selected ? statuses[selected.status] ?? selected.status : ""}</DialogDescription><dl className="grid gap-5 text-sm"><div><dt className="font-semibold">Sua solicitação</dt><dd className="mt-2 whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">{selected?.description}</dd></div><div><dt className="font-semibold">Resposta da equipe</dt><dd className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{selected?.decision_justification || "Nenhuma decisão registrada até o momento."}</dd></div></dl></DialogContent></Dialog>
   </main>
 }
