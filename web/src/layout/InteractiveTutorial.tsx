@@ -20,7 +20,7 @@ const steps = [
 const targets = [
   'nav[aria-label="Navegação principal"]',
   'form[data-ites-demand-form="true"]',
-  '.ites-page h2',
+  '#tracking-title',
   'input[type="search"]',
   '[aria-label="Filtros do relatório"]',
   'main h1',
