@@ -5,7 +5,6 @@ import { WorkAreaPageHeader } from "@/layout/WorkAreaPageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import "./ites.css"
 
 type Demand = { id: string; code: string; description: string; status: string; service: string; decision_justification?: string | null }
 const statuses: Record<string, string> = { PENDING: "Pendente", ACCEPTED: "Aceita para atendimento", IN_PROGRESS: "Em andamento", COMPLETED: "Concluída", REJECTED: "Rejeitada", CANCELLED: "Cancelada" }

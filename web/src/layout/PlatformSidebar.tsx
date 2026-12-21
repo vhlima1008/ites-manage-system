@@ -40,6 +40,7 @@ interface AppSidebarProps {
 }
 
 const items = [
+  { id: "demands", label: "Acompanhar solicitações", to: "/internal/demandas", icon: FileText },
   {
     id: "projects",
     label: "Meus projetos",
@@ -66,6 +67,7 @@ export function AppSidebar({
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const active =
+    location.pathname === "/internal/demandas" ? "demands" :
     location.pathname === webPaths.projects
       ? "projects"
       : location.pathname === webPaths.themes

@@ -16,6 +16,7 @@ import Private from "./routes/Private"
 import Public from "./routes/Public"
 import { webPaths } from "./helpers/route-paths"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
+import { InternalModuleLayout } from "@/layout/InternalModuleLayout"
 import { InternalShell } from "@/layout/InternalShell"
 
 // ─── Páginas públicas ────────────────────────────────────────────────────────
@@ -129,8 +130,10 @@ function AppRoutes() {
 
           <Route element={<Private />}>
             <Route path="/internal" element={<Navigate to={webPaths.projects} replace />} />
-            <Route element={<InternalShell />}>
+            <Route element={<InternalModuleLayout />}>
               <Route path="/internal/demandas" element={<DemandsPage />} />
+            </Route>
+            <Route element={<InternalShell />}>
               <Route path="/internal/administracao/demandas" element={<AdminDemandsPage />} />
               <Route path="/internal/administracao/indicadores" element={<DemandAnalyticsPage />} />
               <Route path="/internal/administracao/permissoes" element={<GrantsPage />} />
