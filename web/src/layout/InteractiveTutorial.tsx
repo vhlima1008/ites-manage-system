@@ -1,8 +1,8 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useEffect, useRef, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import { CircleHelp } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { useAuth } from "@/context/auth/auth.context"
 
 const steps = [
   { title: "Conheça a plataforma", text: "O portal apresenta a ITES ao público. A área interna reúne suas solicitações e, conforme suas permissões, ferramentas de atendimento e publicação.", path: "/", action: "Visitar o portal" },
@@ -17,31 +17,67 @@ const steps = [
   { title: "Sua conta", text: "Mantenha seus dados atualizados e consulte as opções de segurança da conta. Você pode reabrir este tutorial pelo botão no canto superior direito a qualquer momento.", path: "/internal/conta/configuracoes", action: "Abrir minha conta" },
 ]
 
+const targets = [
+  'nav[aria-label="Navegação principal"]',
+  'form[data-ites-demand-form="true"]',
+  '.ites-page h2',
+  'input[type="search"]',
+  '[aria-label="Filtros do relatório"]',
+  'main h1',
+  'main h1',
+  'main h1',
+  '.ites-page h1',
+  'main h1',
+]
 export function InteractiveTutorial() {
+  const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
-  const navigate = useNavigate()
+  const [found, setFound] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const [rect, setRect] = useState<DOMRect | null>(null)
+  const nextButton = useRef<HTMLButtonElement>(null)
   const step = steps[index]
+  function go(i: number) { setIndex(i); setFound(false); setRect(null); setWaiting(true); navigate(steps[i].path) }
+  useEffect(() => {
+    if (!open) return
+    let target: HTMLElement | null = null
+    let elapsed = 0
+    const update = () => { if (target) setRect(target.getBoundingClientRect()) }
+    const timer = window.setInterval(() => {
+      elapsed += 100
+      if (location.pathname !== step.path) return
+      const candidate = document.querySelector<HTMLElement>(targets[index])
+      if (candidate && candidate.getBoundingClientRect().height > 0) {
+        if (target !== candidate) {
+          target = candidate
+          target.scrollIntoView({ block: "center", behavior: "instant" })
+        }
+        setFound(true); setWaiting(false); update()
+      } else if (elapsed >= 8000) { setWaiting(false); setFound(false); setRect(null) }
+    }, 100)
+    nextButton.current?.focus()
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
+    window.addEventListener("keydown", escape)
+    window.addEventListener("scroll", update, true)
+    window.addEventListener("resize", update)
+    return () => { clearInterval(timer); window.removeEventListener("keydown", escape); window.removeEventListener("scroll", update, true); window.removeEventListener("resize", update) }
+  }, [open, index, location.pathname, step.path])
+  if (!user) return null
   return <>
-    <div className="flex min-h-12 justify-end border-b bg-background px-4 py-2 text-foreground">
-      <Button variant="outline" onClick={() => setOpen(true)} aria-label="Abrir tutorial interativo"><CircleHelp aria-hidden="true" /> Tutorial</Button>
-    </div>
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-xl">
-        <p className="text-xs font-medium text-muted-foreground" aria-live="polite">Tutorial · Etapa {index + 1} de {steps.length}</p>
-        <DialogTitle>{step.title}</DialogTitle>
-        <DialogDescription>{step.text}</DialogDescription>
-        <label className="grid gap-2 text-sm">Escolher assunto
-          <select className="rounded-lg border bg-background p-2 text-foreground" value={index} onChange={event => setIndex(Number(event.target.value))}>
-            {steps.map((item, i) => <option key={item.path} value={i}>{i + 1}. {item.title}</option>)}
-          </select>
-        </label>
-        <Button variant="outline" onClick={() => { setOpen(false); navigate(step.path) }}>{step.action}</Button>
-        <div className="flex justify-between gap-3">
-          <Button variant="ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>Anterior</Button>
-          <Button onClick={() => index === steps.length - 1 ? setOpen(false) : setIndex(index + 1)}>{index === steps.length - 1 ? "Concluir" : "Próximo"}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    {location.pathname.startsWith("/internal") && <div className="flex min-h-12 justify-end border-b bg-background px-4 py-2 text-foreground">
+      <Button variant="outline" onClick={() => { setOpen(true); go(0) }}><CircleHelp aria-hidden="true" /> Tutorial</Button>
+    </div>}
+    {open && <>
+      {found && rect && <div aria-hidden="true" className="pointer-events-none fixed z-[90] rounded-lg border-2 border-sky-400" style={{ top: rect.top - 5, left: rect.left - 5, width: rect.width + 10, height: rect.height + 10, boxShadow: "0 0 0 9999px #0009" }} />}
+      <section role="region" aria-label="Visita guiada" className="fixed bottom-4 right-4 z-[100] max-h-[45svh] w-[min(380px,calc(100vw-32px))] overflow-y-auto rounded-xl border bg-background p-5 text-foreground shadow-2xl">
+        <div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Etapa {index + 1} de {steps.length}</span><Button variant="ghost" onClick={() => setOpen(false)}>Encerrar</Button></div>
+        <div aria-live="polite"><h2 className="text-lg font-semibold">{step.title}</h2><p className="mt-2 text-sm leading-relaxed">{step.text}</p>
+        <p className="mt-3 text-sm text-muted-foreground">{waiting ? "Localizando o elemento nesta página…" : found ? "O contorno azul indica onde encontrar este recurso. Você pode interagir com a página." : "Este elemento não está disponível para sua conta ou ainda não carregou. Você pode seguir para a próxima etapa."}</p></div>
+        <div className="mt-4 flex justify-between"><Button variant="outline" disabled={index === 0} onClick={() => go(index - 1)}>Anterior</Button><Button ref={nextButton} onClick={() => index === steps.length - 1 ? setOpen(false) : go(index + 1)}>{index === steps.length - 1 ? "Concluir" : "Próximo"}</Button></div>
+      </section>
+    </>}
   </>
 }

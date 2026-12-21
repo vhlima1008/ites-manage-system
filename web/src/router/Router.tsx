@@ -1,3 +1,4 @@
+import { InteractiveTutorial } from "@/layout/InteractiveTutorial"
 import { lazy, Suspense } from "react"
 import {
   BrowserRouter,
@@ -212,5 +213,5 @@ function AppRoutes() {
 }
 
 export default function Router() {
-  return <BrowserRouter><RouteProviders><AppRoutes /></RouteProviders></BrowserRouter>
+  return <BrowserRouter><RouteProviders><InteractiveTutorial /><AppRoutes /></RouteProviders></BrowserRouter>
 }

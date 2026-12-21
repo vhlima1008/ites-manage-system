@@ -3,7 +3,6 @@ import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { webPaths } from "../helpers/route-paths"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
 import { OrganizationProvider } from "@/context/organization/organization.context"
-import { InteractiveTutorial } from "@/layout/InteractiveTutorial"
 
 /**
  * Protege rotas que exigem autenticação.
@@ -36,5 +35,5 @@ export default function Private() {
     )
   }
 
-  return <OrganizationProvider><InteractiveTutorial /><Outlet /></OrganizationProvider>
+  return <OrganizationProvider><Outlet /></OrganizationProvider>
 }
