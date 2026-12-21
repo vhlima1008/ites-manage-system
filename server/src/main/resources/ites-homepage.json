@@ -129,6 +129,171 @@
           }
         }
       ]
+    },
+    {
+      "id": "ites-quem-somos",
+      "name": "Quem somos",
+      "slug": "quem-somos",
+      "blocks": [
+        {
+          "id": "ites-quem-somos-hero",
+          "definitionId": "hero-classic",
+          "props": {
+            "eyebrow": "ITES · IFRJ Niterói",
+            "title": "A ITES no IFRJ Campus Niterói",
+            "description": "A Incubadora Tecnológica de Economia Solidária atua com grupos, coletivos e iniciativas que buscam fortalecer o trabalho associado, a cooperação e o desenvolvimento territorial.",
+            "button": "Enviar uma demanda",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-quem-somos-about",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Quem somos",
+            "title": "Conheça nossa atuação",
+            "description": "Formação, assessoria e articulação são construídas em diálogo com cada iniciativa.",
+            "button": "Solicitar atendimento",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "ites-projetos",
+      "name": "Projetos",
+      "slug": "projetos",
+      "blocks": [
+        {
+          "id": "ites-projetos-hero",
+          "definitionId": "hero-classic",
+          "props": {
+            "eyebrow": "ITES · IFRJ Niterói",
+            "title": "Projetos e iniciativas",
+            "description": "A ITES acompanha iniciativas de economia solidária e desenvolve ações em parceria com grupos e organizações.",
+            "button": "Enviar uma demanda",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-projetos-about",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Projetos",
+            "title": "Participe",
+            "description": "Quer apresentar uma iniciativa ou solicitar apoio? Envie uma demanda para análise da equipe.",
+            "button": "Solicitar atendimento",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "ites-noticias",
+      "name": "Notícias",
+      "slug": "noticias",
+      "blocks": [
+        {
+          "id": "ites-noticias-hero",
+          "definitionId": "hero-classic",
+          "props": {
+            "eyebrow": "ITES · IFRJ Niterói",
+            "title": "Notícias e atividades",
+            "description": "Acompanhe as ações, encontros e atividades da ITES. Novas publicações serão disponibilizadas nesta página pela equipe.",
+            "button": "Enviar uma demanda",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-noticias-about",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Notícias",
+            "title": "Fique em contato",
+            "description": "Para solicitar informações sobre atividades ou propor uma parceria, envie uma demanda.",
+            "button": "Solicitar atendimento",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "ites-publicacoes",
+      "name": "Publicações",
+      "slug": "publicacoes",
+      "blocks": [
+        {
+          "id": "ites-publicacoes-hero",
+          "definitionId": "hero-classic",
+          "props": {
+            "eyebrow": "ITES · IFRJ Niterói",
+            "title": "Materiais e publicações",
+            "description": "Esta página reúne os materiais divulgados pela ITES. A equipe pode adicionar publicações pelo editor do projeto.",
+            "button": "Enviar uma demanda",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-publicacoes-about",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Publicações",
+            "title": "Compartilhe conhecimento",
+            "description": "Se precisa de um material ou deseja colaborar com uma publicação, fale com a equipe.",
+            "button": "Solicitar atendimento",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "ites-contato",
+      "name": "Contato",
+      "slug": "contato",
+      "blocks": [
+        {
+          "id": "ites-contato-hero",
+          "definitionId": "hero-classic",
+          "props": {
+            "eyebrow": "ITES · IFRJ Niterói",
+            "title": "Fale com a ITES",
+            "description": "Apresente sua necessidade, proposta ou dúvida. O formulário de demandas registra sua solicitação e permite acompanhar a resposta.",
+            "button": "Enviar uma demanda",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-contato-about",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Contato",
+            "title": "Como solicitar",
+            "description": "Preencha o formulário público, entre ou crie uma conta para concluir o envio e acompanhe o andamento pela plataforma.",
+            "button": "Solicitar atendimento",
+            "href": "/solicitar-demanda",
+            "imageUrl": "",
+            "imageAlt": ""
+          }
+        }
+      ]
     }
   ]
 }
