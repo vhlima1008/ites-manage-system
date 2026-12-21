@@ -110,6 +110,20 @@
             "button": "Enviar demanda",
             "href": "/solicitar-demanda"
           }
+        },
+        {
+          "id": "ites-referencia-1",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Conheça a ITES",
+            "description": "A ITES do Campus Niterói apresentou sua atuação em entrevista à TV Ciência em Movimento.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/incubadora-tecnologica-economia-solidaria-tv-ciencia-movimento",
+            "imageUrl": "/images/ites/referencia-1.jpg",
+            "imageAlt": "Conheça a ITES",
+            "alignment": "left"
+          }
         }
       ]
     },
@@ -160,6 +174,20 @@
             "imageUrl": "",
             "imageAlt": ""
           }
+        },
+        {
+          "id": "ites-referencia-1",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Conheça a ITES",
+            "description": "A ITES do Campus Niterói apresentou sua atuação em entrevista à TV Ciência em Movimento.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/incubadora-tecnologica-economia-solidaria-tv-ciencia-movimento",
+            "imageUrl": "/images/ites/referencia-1.jpg",
+            "imageAlt": "Conheça a ITES",
+            "alignment": "left"
+          }
         }
       ]
     },
@@ -192,6 +220,20 @@
             "href": "/solicitar-demanda",
             "imageUrl": "",
             "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-referencia-2",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Cantina Solidária: formação e alimentação",
+            "description": "Estudantes participaram de uma oficina culinária em parceria com a UFF, no âmbito do projeto Cantina Solidária.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/estudantes-campus-niteroi-participam-oficina-culinaria-sobre-alimentacao-saudavel",
+            "imageUrl": "/images/ites/referencia-2.jpg",
+            "imageAlt": "Cantina Solidária: formação e alimentação",
+            "alignment": "left"
           }
         }
       ]
@@ -226,6 +268,20 @@
             "imageUrl": "",
             "imageAlt": ""
           }
+        },
+        {
+          "id": "ites-referencia-0",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Economia solidária em Niterói",
+            "description": "Registro divulgado pelo IFRJ da visita de estudantes ao Centro Público de Economia Solidária de Niterói.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/economia-solidaria-niteroi",
+            "imageUrl": "/images/ites/referencia-0.jpg",
+            "imageAlt": "Economia solidária em Niterói",
+            "alignment": "left"
+          }
         }
       ]
     },
@@ -259,6 +315,20 @@
             "imageUrl": "",
             "imageAlt": ""
           }
+        },
+        {
+          "id": "ites-referencia-1",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Conheça a ITES",
+            "description": "A ITES do Campus Niterói apresentou sua atuação em entrevista à TV Ciência em Movimento.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/incubadora-tecnologica-economia-solidaria-tv-ciencia-movimento",
+            "imageUrl": "/images/ites/referencia-1.jpg",
+            "imageAlt": "Conheça a ITES",
+            "alignment": "left"
+          }
         }
       ]
     },
@@ -291,6 +361,20 @@
             "href": "/solicitar-demanda",
             "imageUrl": "",
             "imageAlt": ""
+          }
+        },
+        {
+          "id": "ites-referencia-1",
+          "definitionId": "about-classic",
+          "props": {
+            "eyebrow": "Fonte: IFRJ · Registro institucional",
+            "title": "Conheça a ITES",
+            "description": "A ITES do Campus Niterói apresentou sua atuação em entrevista à TV Ciência em Movimento.",
+            "button": "Ler matéria no IFRJ",
+            "href": "https://portal.ifrj.edu.br/incubadora-tecnologica-economia-solidaria-tv-ciencia-movimento",
+            "imageUrl": "/images/ites/referencia-1.jpg",
+            "imageAlt": "Conheça a ITES",
+            "alignment": "left"
           }
         }
       ]
