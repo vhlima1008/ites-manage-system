@@ -19,7 +19,6 @@ import { InternalShell } from "@/layout/InternalShell"
 
 // ─── Páginas públicas ────────────────────────────────────────────────────────
 
-const InstitutionalPage = lazy(() => import("@/pages/ites/InstitutionalPage"))
 const TutorialPage = lazy(() => import("@/pages/ites/TutorialPage"))
 const PublicRootSitePage = lazy(() => import("@/pages/publications/PublicRootSitePage"))
 const GrantsPage = lazy(() => import("@/pages/ites/GrantsPage"))
@@ -99,7 +98,7 @@ function AppRoutes() {
           <Route path="/demandas" element={<Navigate to="/solicitar-demanda" replace />} />
           <Route path="/demandas/nova" element={<Navigate to="/solicitar-demanda" replace />} />
           <Route path="/tutorial" element={<TutorialPage />} />
-          <Route path="/institucional/:slug" element={<InstitutionalPage />} />
+          <Route path="/institucional/:slug" element={<PublicRootSitePage />} />
           <Route path={webPaths.acceptOrganizationInvitation} element={<AcceptOrganizationInvitationPage />} />
           {/* ── Rotas públicas ────────────────────────────────────────── */}
 

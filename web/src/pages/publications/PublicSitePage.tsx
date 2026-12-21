@@ -189,7 +189,7 @@ export default function PublicSitePage({ rootKey }: { rootKey?: string }) {
       body: JSON.stringify({ type, path: rootKey ? location.pathname : location.pathname.slice(`/p/${key}`.length), target }),
     })
   }
-  return <main className="builder-authored-content min-h-svh bg-background" style={themeVariables(activeTheme)} onClick={(event) => {
+  return <main className={`builder-authored-content min-h-svh bg-background ${rootKey ? "ites-public-site" : ""}`} style={themeVariables(activeTheme)} onClick={(event) => {
     const element = (event.target as HTMLElement).closest("a, button, input, select, textarea")
     if (element) record("click", `${element.tagName.toLowerCase()}: ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 120)}`)
   }} onSubmitCapture={(event) => { void submitForm(event) }}>

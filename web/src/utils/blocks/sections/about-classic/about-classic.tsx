@@ -95,8 +95,8 @@ export function AboutClassicBlock({
       id={sectionId}
       className={`builder-block ${p.appearance === "tinted" ? "bg-secondary" : "bg-background"} ${(p.alignment ?? "center") === "left" ? "text-left" : "text-center"}`}
     >
-      <div className="grid items-center gap-10 @4xl:grid-cols-2 @4xl:gap-16">
-        <div className="max-w-2xl">
+      <div className={p.imageUrl === "" ? "mx-auto max-w-3xl" : "grid items-center gap-10 @4xl:grid-cols-2 @4xl:gap-16"}>
+        <div className={p.imageUrl === "" ? "mx-auto max-w-2xl [&>p]:mx-auto" : "max-w-2xl"}>
           {heading}
           <div className="mt-7">{link}</div>
           {typeof p.note === "string" && p.note && <p className="mt-4 text-xs text-muted-foreground">{p.note}</p>}

@@ -507,3 +507,49 @@ html.light { color-scheme: light; }
 .builder-ui [data-slot="alert"] {
   border-radius: var(--radius);
 }
+
+/* Shared reading rhythm for the institutional portal. */
+.ites-public-site .builder-block {
+  padding: clamp(40px, 5vw, 72px) max(24px, calc((100vw - 1120px) / 2));
+}
+.ites-public-site .builder-block h2 {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.14;
+  letter-spacing: -.035em;
+}
+.ites-public-site .builder-block p { line-height: 1.8; }
+.ites-public-site .builder-block nav,
+.ites-public-site nav.builder-block {
+  padding: 18px max(24px, calc((100vw - 1280px) / 2));
+  gap: 16px;
+}
+.ites-public-site nav.builder-block > a { font-size: 1rem; }
+.ites-public-site nav.builder-block [data-slot="navigation-menu"] { margin-left: auto; }
+.ites-public-site :is(a[data-slot="button"], button[type="submit"]) {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.ites-public-site .builder-block:has(form) > div { max-width: 680px; }
+.ites-public-site .builder-block:has(form) :is(h1, h2, p) { text-align: center; }
+.ites-public-site form { text-align: left; }
+.ites-public-site form :is(input, textarea, select) {
+  min-height: 44px;
+  background: var(--secondary);
+  border-color: var(--border);
+}
+.ites-public-site footer.builder-block {
+  padding-block: 32px;
+  font-size: .875rem;
+}
+.ites-public-site footer.builder-block > div { flex-wrap: wrap; }
+.ites-public-site :focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+@media (max-width: 767px) {
+  .ites-public-site nav.builder-block { align-items: flex-start; }
+  .ites-public-site nav.builder-block > .md\:hidden { flex: 1 1 100%; }
+  .ites-public-site nav.builder-block > .md\:hidden > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+  .ites-public-site footer.builder-block { flex-direction: column; gap: 20px; }
+}
