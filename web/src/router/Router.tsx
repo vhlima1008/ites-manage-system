@@ -5,6 +5,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useParams,
 } from "react-router-dom"
 import type { ReactNode } from "react"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -14,12 +15,13 @@ import Private from "./routes/Private"
 import Public from "./routes/Public"
 import { webPaths } from "./helpers/route-paths"
 import { PageLoader } from "@/pages/auxiliary/PageLoader"
-import { NotFoundPage } from "@/pages/auxiliary/NotFoundPage"
+import { InternalShell } from "@/layout/InternalShell"
 
 // ─── Páginas públicas ────────────────────────────────────────────────────────
 
 const InstitutionalPage = lazy(() => import("@/pages/ites/InstitutionalPage"))
-const PortalPage = lazy(() => import("@/pages/ites/PortalPage"))
+const TutorialPage = lazy(() => import("@/pages/ites/TutorialPage"))
+const PublicRootSitePage = lazy(() => import("@/pages/publications/PublicRootSitePage"))
 const GrantsPage = lazy(() => import("@/pages/ites/GrantsPage"))
 const AdminDemandsPage = lazy(() => import("@/pages/ites/AdminDemandsPage"))
 const DemandAnalyticsPage = lazy(() => import("@/pages/ites/DemandAnalyticsPage"))
@@ -70,8 +72,18 @@ const AcceptOrganizationInvitationPage = lazy(() => import("@/pages/organization
  */
 function RouteProviders({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  if (pathname.startsWith("/p/")) return children
+  if (pathname.startsWith("/p/")) return <AuthProvider>{children}</AuthProvider>
   return <ThemeProvider><AuthProvider>{children}</AuthProvider></ThemeProvider>
+}
+
+function LegacyEditorRedirect() {
+  const { projectId = "" } = useParams()
+  return <Navigate to={`${webPaths.editor}/${encodeURIComponent(projectId)}`} replace />
+}
+
+function LegacyPublicationRedirect() {
+  const { projectId = "" } = useParams()
+  return <Navigate to={`${webPaths.publications}/${encodeURIComponent(projectId)}`} replace />
 }
 
 function AppRoutes() {
@@ -83,7 +95,10 @@ function AppRoutes() {
       <Suspense fallback={defaultFallback}>
         <Routes>
           <Route path="/p/:key/*" element={<PublicSitePage />} />
-          <Route path="/" element={<PortalPage />} />
+          <Route path="/" element={<PublicRootSitePage portalFallback />} />
+          <Route path="/demandas" element={<Navigate to="/solicitar-demanda" replace />} />
+          <Route path="/demandas/nova" element={<Navigate to="/solicitar-demanda" replace />} />
+          <Route path="/tutorial" element={<TutorialPage />} />
           <Route path="/institucional/:slug" element={<InstitutionalPage />} />
           <Route path={webPaths.acceptOrganizationInvitation} element={<AcceptOrganizationInvitationPage />} />
           {/* ── Rotas públicas ────────────────────────────────────────── */}
@@ -113,11 +128,19 @@ function AppRoutes() {
           {/* ── Rotas privadas ────────────────────────────────────────── */}
 
           <Route element={<Private />}>
-            <Route path="/demandas" element={<DemandsPage />} />
+            <Route path="/internal" element={<Navigate to={webPaths.projects} replace />} />
+            <Route element={<InternalShell />}>
+              <Route path="/internal/demandas" element={<DemandsPage />} />
+              <Route path="/internal/administracao/demandas" element={<AdminDemandsPage />} />
+              <Route path="/internal/administracao/indicadores" element={<DemandAnalyticsPage />} />
+              <Route path="/internal/administracao/permissoes" element={<GrantsPage />} />
+            </Route>
+            <Route path="/conta/configuracoes" element={<Navigate to={webPaths.accountSettings} replace />} />
+            <Route path="/editor" element={<Navigate to={webPaths.projects} replace />} />
             <Route path="/administracao/editor" element={<Navigate to={webPaths.projects} replace />} />
-            <Route path="/administracao/demandas" element={<AdminDemandsPage />} />
-            <Route path="/administracao/indicadores" element={<DemandAnalyticsPage />} />
-            <Route path="/administracao/permissoes" element={<GrantsPage />} />
+            <Route path="/administracao/demandas" element={<Navigate to="/internal/administracao/demandas" replace />} />
+            <Route path="/administracao/indicadores" element={<Navigate to="/internal/administracao/indicadores" replace />} />
+            <Route path="/administracao/permissoes" element={<Navigate to="/internal/administracao/permissoes" replace />} />
             <Route
               path={webPaths.accountSettings}
               element={<AccountSecurityPage />}
@@ -145,12 +168,12 @@ function AppRoutes() {
               }
             />
             <Route
+              path={`${webPaths.editor}/:projectId`}
+              element={<Suspense fallback={editorFallback}><BuilderPage /></Suspense>}
+            />
+            <Route
               path="/editor/:projectId"
-              element={
-                <Suspense fallback={editorFallback}>
-                  <BuilderPage />
-                </Suspense>
-              }
+              element={<LegacyEditorRedirect />}
             />
             <Route
               path={webPaths.preview}
@@ -168,12 +191,22 @@ function AppRoutes() {
                 </Suspense>
               }
             />
+            {/* Compatibilidade com links internos anteriores ao espaço /internal. */}
+            <Route path="/projects" element={<Navigate to={webPaths.projects} replace />} />
+            <Route path="/themes" element={<Navigate to={webPaths.themes} replace />} />
+            <Route path="/publications" element={<Navigate to={webPaths.publications} replace />} />
+            <Route path="/publications/:projectId" element={<LegacyPublicationRedirect />} />
+            <Route path="/publication/reviews" element={<Navigate to={webPaths.publicationReviewInbox} replace />} />
+            <Route path="/organizations/members" element={<Navigate to={webPaths.organizationMembers} replace />} />
+            <Route path="/organizations/audit" element={<Navigate to={webPaths.organizationAudit} replace />} />
+            <Route path="/preview" element={<Navigate to={webPaths.preview} replace />} />
+            <Route path="/preview/*" element={<Navigate to={webPaths.preview} replace />} />
           </Route>
 
           {/* ── Rotas auxiliares ──────────────────────────────────────── */}
 
 
-          <Route path="*" element={<NotFoundPage/>} />
+          <Route path="*" element={<PublicRootSitePage />} />
         </Routes>
       </Suspense>
   )

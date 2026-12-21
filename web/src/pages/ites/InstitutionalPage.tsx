@@ -25,5 +25,5 @@ export default function InstitutionalPage() {
     return () => controller.abort()
   }, [slug])
   const page = document?.pages.find(item => item.slug === slug) ?? document?.pages[0]
-  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/demandas">Enviar demanda</Link></header><h1>{title}</h1>{message && <p role="status">{message}</p>}{page && <PageContent page={page} />}</main>
+  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/solicitar-demanda">Enviar demanda</Link></header><h1>{title}</h1>{message && <p role="status">{message}</p>}{page && <PageContent page={page} />}</main>
 }

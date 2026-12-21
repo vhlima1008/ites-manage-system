@@ -1,6 +1,6 @@
 # 1. Requisitos selecionados para teste
 
-Foram selecionadas **5 funcionalidades** da aplicação, a partir das histórias de usuário em [`docs/requirements/user-stories.md`](../requirements/user-stories.md). Elas cobrem as jornadas centrais do MVP: o visitante, o solicitante e a equipe que analisa as demandas.
+Foram selecionadas **6 funcionalidades** da aplicação, a partir das histórias de usuário em [`docs/requirements/user-stories.md`](../requirements/user-stories.md). Elas cobrem as jornadas centrais do MVP: o visitante, o solicitante e a equipe que analisa as demandas.
 
 | Funcionalidade | História | Suíte | Por que foi escolhida |
 |---|---|---|---|

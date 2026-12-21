@@ -8,7 +8,7 @@ Este documento define como cada dívida técnica vira uma Issue e um cartão no 
 
 ## 1. Uma Issue por dívida
 
-- Cada linha de `docs/technical-debt.md` tem exatamente uma Issue, inclusive as dívidas já tratadas.
+- A convenção prevê uma Issue por linha de `docs/technical-debt.md`. A existência e o vínculo de Issues/Projects não foram confirmados no ambiente local; os rótulos “Backlog/Pendente” abaixo são o fluxo proposto no documento, não evidência de cartões remotos ativos.
 - As Issues são abertas com o modelo **Dívida técnica** (`.github/ISSUE_TEMPLATE/divida-tecnica.yml`).
 - Título: `[DT-XX] Verbo no infinitivo + objeto`, por exemplo `[DT-05] Separar credenciais de migração e runtime`.
 - O corpo informa ID, tipo, intencionalidade, situação, evidência, critérios para considerar a dívida paga e o link para a Wiki.
@@ -48,8 +48,8 @@ Uma dívida **tratada parcialmente** vai para Tratada/Paga apenas quando o traba
 
 | ID | Título da Issue | Rótulos | Coluna inicial |
 |---|---|---|---|
-| DT-01 | Corrigir permissões do papel Gestor de demandas | DT-código, DT-testes | Backlog/Pendente |
-| DT-02 | Corrigir erro 500 na fila de demandas sem filtro | DT-código, DT-testes | Backlog/Pendente |
+| DT-01 | Corrigir permissões do papel Gestor de demandas | DT-código, DT-testes | Tratada/Paga (código corrigido; Issue remota não verificada) |
+| DT-02 | Corrigir erro 500 na fila de demandas sem filtro | DT-código, DT-testes | Tratada/Paga (código corrigido; Issue remota não verificada) |
 | DT-03 | Indicar o campo inválido em entradas compostas só por espaços | DT-código | Backlog/Pendente |
 | DT-04 | Reconciliar modelo acadêmico e schema operacional | DT-banco, DT-documentação | Backlog/Pendente |
 | DT-05 | Separar credenciais de migração e runtime | DT-banco, DT-infraestrutura | Backlog/Pendente |

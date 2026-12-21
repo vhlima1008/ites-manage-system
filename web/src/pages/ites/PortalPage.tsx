@@ -29,7 +29,7 @@ export default function PortalPage() {
   }, [accessToken])
   const canEditPages = Boolean(accessToken && rootProject?.token === accessToken)
   return <main className="ites-page">
-    <header className="ites-header"><strong>ITES · IFRJ Niterói</strong><nav>{canEditPages && <Link to={`/editor/${rootProject!.id}`}>Editar página inicial</Link>}<Link to="/entrar">Entrar</Link><Link to="/cadastro">Solicitar acesso</Link><Link to="/demandas">Minhas demandas</Link></nav></header>
+    <header className="ites-header"><strong>ITES · IFRJ Niterói</strong><nav><Link to="/tutorial">Tutorial</Link>{canEditPages && <Link to={`/internal/editor/${rootProject!.id}`}>Editar página inicial</Link>}<Link to="/entrar">Entrar</Link><Link to="/cadastro">Solicitar acesso</Link><Link to={accessToken ? "/internal/demandas" : "/solicitar-demanda"}>{accessToken ? "Minhas demandas" : "Enviar demanda"}</Link></nav></header>
     {!!published?.pages.slice(1).length && <nav aria-label="Páginas institucionais" className="ites-toolbar">
       {published.pages.slice(1).map(page => <Link key={page.id} to={`/institucional/${encodeURIComponent(page.slug)}`}>{page.name}</Link>)}
     </nav>}

@@ -359,3 +359,12 @@ Foram mantidos os 158 IDs, o denominador e a fórmula da linha de base. A conclu
 - **Reclassificados como implementados:** F-03, F-10, F-12, F-17, F-21, F-22, HU03, HU06, HU07, HU08, HU09, CI-06, T-11, T-12, DB-14, SQL-B1, SQL-C3, NO-07, DT-01, DT-02, DT-03, DT-A01, DT-A02, DOC-09, SEC-02.
 - **Reclassificados como parcialmente implementados:** NO-12, NO-13, NO-14, DT-05, DT-08, DT-12. A projeção MongoDB foi validada localmente e depende de agendamento e credenciais no destino. A separação de papéis de banco está disponível, mas falta implantá-la. A regra obrigatória da branch depende do GitHub. O PDF individual é gerado no navegador.
 - **Requisitos ainda ausentes:** DOC-07. A projeção operacional restringe a escrita por papel quando provisionada. A demonstração acadêmica ainda permite alteração direta do histórico; NO-14 permanece parcial pelo caminho operacional disponível.
+
+
+## Atualização final — 20/12/2026
+
+- A solicitação de demandas agora é página pública do projeto raiz em `/solicitar-demanda`, vinculada à entrada institucional. A submissão exige autenticação, preserva o rascunho na sessão e cria demanda pelo endpoint autenticado. CT28 cobre visitante → login → envio.
+- Ajustes de infraestrutura local: Compose permite a origem `host.docker.internal:3000` usada no navegador E2E; V33/V34 removem valores JSON nulos dos blocos da home, com V32 preservada para manter checksum.
+- Execução completa E2E em Chromium no Compose local: 28/28 aprovados. O backend executou 48 testes com 0 falhas. Build web e API concluído; os três containers estão saudáveis e as rotas de chave e formulário público respondem HTTP 200.
+- Inventário operacional: 36 tabelas de domínio; Flyway V34. A camada de resolução pública segue Controller → Service → Repository.
+- A tabela de 158 requisitos acima é a métrica da auditoria anterior e não foi recalculada para o requisito novo CT28/V32–V34. Itens que dependem do GitHub remoto (Issues, Projects e branch protection) e da VPS (domínio, TLS, backups e restauração) não podem ser tratados como concluídos por alteração local; continuam requerendo acesso e execução nos ambientes respectivos.

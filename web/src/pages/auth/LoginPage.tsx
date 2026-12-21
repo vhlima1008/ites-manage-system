@@ -75,6 +75,7 @@ export default function LoginPage() {
           Precisa de acesso?{" "}
           <Link
             to={`${webPaths.signup}${addingAccount ? "?addAccount=1" : ""}`}
+            state={location.state}
             className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Solicitar acesso

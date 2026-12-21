@@ -25,7 +25,10 @@ export function resolveNavbarProps(navbar: Block, document: BuilderDocument, pro
         parts.unshift(current.slug)
         current = current.parentPageId ? document.pages.find((candidate) => candidate.id === current?.parentPageId) : undefined
       }
-      return { ...item, href: `/${projectId ?? "preview"}/${parts.join("/")}${projectId === "preview" ? routeSearch : ""}` }
+      const href = projectId === "root"
+        ? `/${parts.join("/")}`
+        : `/${projectId ?? "preview"}/${parts.join("/")}${projectId === "preview" ? routeSearch : ""}`
+      return { ...item, href }
     }),
   }
 }
@@ -92,7 +95,7 @@ export function PageContent({ page, navbar, footer, projectId, routeSearch, docu
     {navbar && document && editorMode && dispatch && onEditNavbar && <ProjectNavbarEditor block={{ ...navbar, props: resolveNavbarProps(navbar, document, projectId, routeSearch) }} dispatch={dispatch} onEdit={onEditNavbar} selected={!!selectedNavbar} onSelect={() => onSelectNavbar?.()} inlineSelection={inlineSelection ?? null} inlineEditing={inlineEditing ?? null} onInlineSelect={onInlineSelect ?? (() => {})} onInlineStart={onInlineStart ?? (() => {})} onInlineCommit={onInlineCommit ?? (() => {})} onInlineCancel={onInlineCancel ?? (() => {})} themeStyle={themeStyle} />}
     {navbar && document && !editorMode && <NavbarLayer navbar={navbar} document={document} projectId={projectId} routeSearch={routeSearch} themeStyle={themeStyle} />}
     {page.blocks.length ? (
-    page.blocks.map((block) => {
+    page.blocks.filter((block) => block && typeof block === "object").map((block) => {
       const definition = definitions.get(block.definitionId)
       if (!definition) return null
       const anchor = seen.has(definition.category)

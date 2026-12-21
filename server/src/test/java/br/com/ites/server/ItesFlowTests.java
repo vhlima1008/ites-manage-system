@@ -2,6 +2,7 @@ package br.com.ites.server;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
@@ -92,22 +93,102 @@ class ItesFlowTests {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
         String id = demand.path("id").asText();
         JsonNode rows = json.readTree(mvc.perform(get("/ites/demands/review")
-                .param("search", demand.path("code").asText()).header("Authorization", manager))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+                .param("search", demand.path("code").asText()).param("urgency", "HIGH").header("Authorization", manager))
+                .andExpect(status().isOk()).andExpect(header().string("X-Has-Next-Page", "false"))
+                .andReturn().getResponse().getContentAsString());
         assertEquals(1, rows.size());
         assertEquals(id, rows.get(0).path("id").asText());
 
+        String assignment = json.writeValueAsString(Map.of("assigneeId", managerId));
+        mvc.perform(put("/ites/demands/" + id + "/assignment").header("Authorization", requester)
+                .contentType(MediaType.APPLICATION_JSON).content(assignment)).andExpect(status().isForbidden());
+        mvc.perform(put("/ites/demands/" + id + "/assignment").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON).content(assignment)).andExpect(status().isNoContent());
+        mvc.perform(put("/ites/demands/" + id + "/assignment").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON).content(assignment)).andExpect(status().isConflict());
+        JsonNode mine = json.readTree(mvc.perform(get("/ites/demands/review").param("assignment", "mine")
+                .param("search", demand.path("code").asText()).header("Authorization", manager))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(managerId.toString(), mine.get(0).path("assignee_id").asText());
         mvc.perform(patch("/ites/demands/" + id + "/classification").header("Authorization", manager)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("notes", "Triagem concluída"))))
                 .andExpect(status().isOk());
+        mvc.perform(patch("/ites/demands/" + id + "/classification").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("notes", "Classificação revisada"))))
+                .andExpect(status().isOk());
+        JsonNode classifications = json.readTree(mvc.perform(get("/ites/demands/" + id + "/classification/history")
+                .header("Authorization", manager)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertEquals(2, classifications.size());
+        assertEquals("Classificação revisada", classifications.get(0).path("notes").asText());
+        assertEquals("Triagem concluída", classifications.get(0).path("previous_notes").asText());
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update(
+                "DELETE FROM demand_classification_events WHERE demand_id = ?", UUID.fromString(id)));
         mvc.perform(post("/ites/demands/" + id + "/decision").header("Authorization", manager)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("status", "Recusada", "justification", "Fora do escopo"))))
                 .andExpect(status().isOk());
+        mvc.perform(post("/ites/demands/" + id + "/decision").header("Authorization", manager)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of(
+                        "status", "Cancelada", "justification", "Sessão desatualizada", "expectedStatus", "Pendente"))))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/ites/demands/" + id + "/history").header("Authorization", requester))
+                .andExpect(status().isForbidden());
+        JsonNode history = json.readTree(mvc.perform(get("/ites/demands/" + id + "/history")
+                .header("Authorization", manager))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals(1, history.size());
+        assertEquals("Recusada", history.get(0).path("new_status").asText());
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
                 () -> jdbc.update("DELETE FROM demand_events WHERE demand_id = ?", UUID.fromString(id)));
         mvc.perform(get("/ites/roles").header("Authorization", manager)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void queuePaginationCombinesFiltersAndUsesDeterministicOrdering() throws Exception {
+        String manager = register();
+        UUID managerId = userId(manager);
+        jdbc.update("""
+                INSERT INTO app_user_roles(user_id,role_id)
+                SELECT ?,id FROM app_roles WHERE code='DEMAND_MANAGER'
+                """, managerId);
+        String term = "Paginação " + UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO demands(requester_id,capacity,service,description,urgency,status,assignee_id,created_at)
+                SELECT ?,'GROUP','Formação',? || ' ' || n,
+                    CASE WHEN n=104 THEN 'LOW' ELSE 'HIGH' END,
+                    CASE WHEN n=103 THEN 'Cancelada' ELSE 'Pendente' END,
+                    CASE WHEN n=102 THEN NULL ELSE ? END,
+                    '2020-01-01T00:00:00Z'::timestamptz + n * interval '1 second'
+                FROM generate_series(1,104) n
+                """, managerId, term, managerId);
+        try {
+            var firstRequest = get("/ites/demands/review").header("Authorization", manager)
+                    .param("status", "Pendente").param("urgency", "HIGH").param("search", term)
+                    .param("assignment", "mine").param("sort", "oldest");
+            JsonNode first = json.readTree(mvc.perform(firstRequest).andExpect(status().isOk())
+                    .andExpect(header().string("X-Has-Next-Page", "true"))
+                    .andReturn().getResponse().getContentAsString());
+            assertEquals(100, first.size());
+            assertEquals(term + " 1", first.get(0).path("description").asText());
+            JsonNode second = json.readTree(mvc.perform(get("/ites/demands/review").header("Authorization", manager)
+                    .param("status", "Pendente").param("urgency", "HIGH").param("search", term)
+                    .param("assignment", "mine").param("sort", "oldest").param("page", "1"))
+                    .andExpect(status().isOk()).andExpect(header().string("X-Has-Next-Page", "false"))
+                    .andReturn().getResponse().getContentAsString());
+            assertEquals(1, second.size());
+            assertEquals(term + " 101", second.get(0).path("description").asText());
+            JsonNode ranked = json.readTree(mvc.perform(get("/ites/demands/review").header("Authorization", manager)
+                    .param("search", term).param("sort", "urgency").param("page", "1"))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+            assertEquals(4, ranked.size());
+            assertEquals(term + " 104", ranked.get(3).path("description").asText());
+        } finally {
+            jdbc.update("DELETE FROM demands WHERE requester_id=? AND strpos(description,?)=1", managerId, term);
+        }
     }
 
     @Test
@@ -146,6 +227,12 @@ class ItesFlowTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertTrue(root.get("canPublishDirectly").asBoolean());
         String projectId = root.get("projectId").asText();
+        JsonNode rootKey = json.readTree(mvc.perform(get("/public/site/key"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode publicDemandPage = json.readTree(mvc.perform(get("/public/" + rootKey.path("publicKey").asText() + "/solicitar-demanda"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertEquals("ites-demanda", publicDemandPage.path("pageId").asText());
+        assertEquals("ites-demand-form", publicDemandPage.at("/document/pages/1/blocks/0/definitionId").asText());
         String organizationId = jdbc.queryForObject("SELECT organization_id::text FROM projects WHERE id=?", String.class,
                 UUID.fromString(projectId));
         mvc.perform(get("/ites/site/root").header("Authorization", requester)).andExpect(status().isForbidden());

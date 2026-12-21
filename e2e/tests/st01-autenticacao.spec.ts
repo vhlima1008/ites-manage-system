@@ -20,7 +20,7 @@ test.describe("ST01 - Autenticação", () => {
 
   test("CT01 - Acesso a rota protegida com credenciais válidas", { tag: "@HU02" }, async ({ page }) => {
     // Passo 1: visitante sem sessão tenta abrir a área de demandas.
-    await page.goto("/demandas")
+    await page.goto("/internal/demandas")
     // Esperado: é levado à tela de login.
     await expect(page).toHaveURL(/\/entrar$/)
 
@@ -28,7 +28,7 @@ test.describe("ST01 - Autenticação", () => {
     await fillLogin(page, user.email, user.password)
 
     // Esperado: sessão criada e retorno à rota pedida originalmente.
-    await expect(page).toHaveURL(/\/demandas$/)
+    await expect(page).toHaveURL(/\/internal\/demandas$/)
     await expect(page.getByRole("heading", { name: "Minhas demandas" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Sair" })).toBeVisible()
   })
@@ -41,7 +41,7 @@ test.describe("ST01 - Autenticação", () => {
     // Esperado: mensagem de erro e nenhuma sessão criada.
     await expect(page.getByRole("alert")).toContainText("E-mail ou senha incorretos")
     await expect(page).toHaveURL(/\/entrar$/)
-    await page.goto("/demandas")
+    await page.goto("/internal/demandas")
     await expect(page).toHaveURL(/\/entrar$/)
   })
 

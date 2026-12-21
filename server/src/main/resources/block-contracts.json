@@ -7150,7 +7150,7 @@
         "eyebrow": "Contato",
         "title": "Entre em contato com a ITES",
         "button": "Enviar uma demanda",
-        "href": "/demandas/nova",
+        "href": "/solicitar-demanda",
         "description": "Incubadora Tecnológica de Economia Solidária · IFRJ Campus Niterói",
         "layoutWidth": "full",
         "layoutGutter": 0,
@@ -7813,6 +7813,23 @@
         "title",
         "description",
         "button"
+      ]
+    },
+    {
+      "id": "ites-demand-form",
+      "category": "form",
+      "defaults": {
+        "eyebrow": "Atendimento ITES",
+        "title": "Solicite apoio à ITES",
+        "description": "Conte o que seu grupo, coletivo ou instituição precisa. A equipe da ITES analisará sua solicitação.",
+        "button": "Continuar para enviar",
+        "href": "/solicitar-demanda"
+      },
+      "editableProperties": [
+        "title",
+        "description",
+        "button",
+        "eyebrow"
       ]
     }
   ]

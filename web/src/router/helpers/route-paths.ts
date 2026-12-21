@@ -14,18 +14,18 @@ export const webPaths = {
   resetPassword: "/redefinir-senha",
   emailConfirm: "/conta/email/confirmar",
 
-  accountSettings: "/conta/configuracoes",
+  accountSettings: "/internal/conta/configuracoes",
 
-  editor: "/editor",
-  preview: "/preview",
-  projects: "/projects",
-  publications: "/publications",
-  publicationReviewInbox: "/publication/reviews",
-  publicationDetails: "/publications/:projectId",
-  organizationMembers: "/organizations/members",
-  organizationAudit: "/organizations/audit",
+  editor: "/internal/editor",
+  preview: "/internal/preview",
+  projects: "/internal/projects",
+  publications: "/internal/publications",
+  publicationReviewInbox: "/internal/publication/reviews",
+  publicationDetails: "/internal/publications/:projectId",
+  organizationMembers: "/internal/organizations/members",
+  organizationAudit: "/internal/organizations/audit",
   acceptOrganizationInvitation: "/convite/aceitar",
-  themes: "/themes",
+  themes: "/internal/themes",
 } as const
 
 /**

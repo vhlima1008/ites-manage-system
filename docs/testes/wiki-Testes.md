@@ -1,4 +1,4 @@
-Página da atividade de testes de software do Portal e Sistema de Gestão da ITES: **5 funcionalidades**, **25 casos de teste**, automação com **Playwright** (testes de sistema / E2E) e execução no GitHub Actions contra a aplicação real.
+Página da atividade de testes de software do Portal e Sistema de Gestão da ITES: **6 funcionalidades**, **28 casos de teste**, automação com **Playwright** (testes de sistema / E2E) e execução no GitHub Actions contra a aplicação real.
 
 ## Artefatos
 
@@ -21,7 +21,8 @@ Página da atividade de testes de software do Portal e Sistema de Gestão da ITE
 | ST02 | Registrar demanda | HU04 | CT06 a CT12 | [st02-registrar-demanda.spec.ts](https://github.com/kauafiuza/Website-e-Sistema-de-gestao-da-ITES/blob/main/e2e/tests/st02-registrar-demanda.spec.ts) |
 | ST03 | Acompanhar minhas demandas | HU05 | CT13, CT14 | [st03-acompanhar-demandas.spec.ts](https://github.com/kauafiuza/Website-e-Sistema-de-gestao-da-ITES/blob/main/e2e/tests/st03-acompanhar-demandas.spec.ts) |
 | ST04 | Análise e decisão de demandas | HU06, HU07 | CT15 a CT21, CT25 | [st04-decidir-demanda.spec.ts](https://github.com/kauafiuza/Website-e-Sistema-de-gestao-da-ITES/blob/main/e2e/tests/st04-decidir-demanda.spec.ts) |
-| ST05 | Portal público | HU01 | CT22 a CT24 | [st05-portal-publico.spec.ts](https://github.com/kauafiuza/Website-e-Sistema-de-gestao-da-ITES/blob/main/e2e/tests/st05-portal-publico.spec.ts) |
+| ST05 | Portal público e formulário de demanda | HU01, HU04 | CT22 a CT24, CT28 |
+| ST06 | Perfil e relatórios | HU03, HU10 | CT26, CT27 | [st05-portal-publico.spec.ts](https://github.com/kauafiuza/Website-e-Sistema-de-gestao-da-ITES/blob/main/e2e/tests/st05-portal-publico.spec.ts) |
 
 ## Como ver as evidências
 

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react"
-import { useLocation, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { useAuth } from "@/context/auth/auth.context"
+import { webPaths } from "@/router/helpers/route-paths"
 import { PageContent } from "@/pages/editor/components/PageContent"
 import { defaultProjectTheme, themeVariables } from "@/pages/editor/lib/project-theme"
 import type { PublicPage } from "@/services/projects/publication.service"
@@ -7,9 +9,12 @@ import { parsePublishedThemePreference, publishedThemeStorageKey, resolvePublish
 
 const fallbackTheme = defaultProjectTheme()
 
-export default function PublicSitePage() {
-  const { key = "" } = useParams()
+export default function PublicSitePage({ rootKey }: { rootKey?: string }) {
+  const params = useParams()
+  const key = rootKey ?? params.key ?? ""
   const location = useLocation()
+  const navigate = useNavigate()
+  const { accessToken } = useAuth()
   const [page, setPage] = useState<PublicPage | null>(null)
   const [error, setError] = useState(false)
   const [storedPreference, setStoredPreference] = useState(() => ({
@@ -70,13 +75,13 @@ export default function PublicSitePage() {
   }, [page, error, mode, activeTheme])
   useEffect(() => {
     let current = true
-    const path = location.pathname.slice(`/p/${key}`.length)
+    const path = rootKey ? location.pathname : location.pathname.slice(`/p/${key}`.length)
     fetch(`/api/public/${encodeURIComponent(key)}${path}`)
       .then((response) => { if (!response.ok) throw new Error(); return response.json() as Promise<PublicPage> })
       .then((result) => { if (current) { setPage(result); setError(false) } })
       .catch(() => { if (current) setError(true) })
     return () => { current = false }
-  }, [key, location.pathname])
+  }, [key, location.pathname, rootKey])
   if (error) return <main className="grid min-h-svh place-items-center">Página não encontrada.</main>
   if (!page) return <main className="grid min-h-svh place-items-center">Carregando página…</main>
   const selected = page.document.pages.find((item) => item.id === page.pageId)
@@ -84,6 +89,56 @@ export default function PublicSitePage() {
   async function submitForm(event: React.FormEvent<HTMLElement>) {
     const form = event.target as HTMLFormElement
     const blockId = form.closest<HTMLElement>("[data-block-id]")?.dataset.blockId
+    if (form.dataset.itesDemandForm === "true") {
+      event.preventDefault()
+      event.stopPropagation()
+      const values = Object.fromEntries(new FormData(form).entries())
+      const payload = {
+        capacity: String(values.capacity ?? ""),
+        capacityOther: String(values.capacityOther ?? ""),
+        service: String(values.service ?? ""),
+        urgency: String(values.urgency ?? ""),
+        description: String(values.description ?? "").trim(),
+      }
+      const status = form.querySelector<HTMLElement>("[data-demand-submit-status]")
+      if (Array.from(payload.description).length < 10) {
+        if (status) status.textContent = "Descreva sua necessidade com pelo menos 10 caracteres úteis."
+        return
+      }
+      sessionStorage.setItem("ites-public-demand-draft-v1", JSON.stringify(payload))
+      if (!accessToken) {
+        if (status) status.textContent = "Entre na plataforma para enviar. Seus dados serão preservados nesta sessão."
+        navigate(webPaths.login, { state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } } })
+        return
+      }
+      if (form.dataset.submitting === "true") return
+      form.dataset.submitting = "true"
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
+      if (button) button.disabled = true
+      if (status) status.textContent = "Enviando sua solicitação…"
+      try {
+        const response = await fetch("/api/ites/demands", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, organizationId: null }),
+        })
+        if (response.status === 401) {
+          navigate(webPaths.login, { state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } } })
+          return
+        }
+        if (!response.ok) throw new Error()
+        const demand = await response.json() as { code: string }
+        sessionStorage.removeItem("ites-public-demand-draft-v1")
+        form.reset()
+        if (status) status.textContent = `Demanda registrada: ${demand.code}. Acompanhe o andamento em Minhas demandas.`
+      } catch {
+        if (status) status.textContent = "Não foi possível enviar. Confira os dados e tente novamente."
+      } finally {
+        delete form.dataset.submitting
+        if (button) button.disabled = false
+      }
+      return
+    }
     if (!blockId || !page || !["form-classic", "contact-classic", "contact-panel", "waitlist-classic", "demo-request"].includes(
       page.document.pages.find((item) => item.id === page.pageId)?.blocks.find((block) => block.id === blockId)?.definitionId ?? ""
     )) return
@@ -129,13 +184,13 @@ export default function PublicSitePage() {
   function record(type: "click" | "interaction", target: string) {
     void fetch(`/api/public/${encodeURIComponent(key)}/interaction`, {
       method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, path: location.pathname.slice(`/p/${key}`.length), target }),
+      body: JSON.stringify({ type, path: rootKey ? location.pathname : location.pathname.slice(`/p/${key}`.length), target }),
     })
   }
   return <main className="builder-authored-content min-h-svh bg-background" style={themeVariables(activeTheme)} onClick={(event) => {
     const element = (event.target as HTMLElement).closest("a, button, input, select, textarea")
     if (element) record("click", `${element.tagName.toLowerCase()}: ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 120)}`)
   }} onSubmitCapture={(event) => { void submitForm(event) }}>
-    <PageContent page={selected} navbar={page.document.navbar} footer={page.document.footer} document={page.document} projectId={`p/${key}`} routeSearch={location.search} />
+    <PageContent page={selected} navbar={page.document.navbar} footer={page.document.footer} document={page.document} projectId={rootKey ? "root" : `p/${key}`} routeSearch={location.search} />
   </main>
 }

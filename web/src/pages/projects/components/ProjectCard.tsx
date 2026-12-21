@@ -106,7 +106,7 @@ export function ProjectCard({ project, onRename, onDelete }: Props) {
       </CardHeader>
       <CardFooter className="px-4">
         <Link
-          to={`/editor/${project.id}`}
+          to={`/internal/editor/${project.id}`}
           aria-label={`Abrir ${project.name} no editor`}
           className="relative z-10 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >

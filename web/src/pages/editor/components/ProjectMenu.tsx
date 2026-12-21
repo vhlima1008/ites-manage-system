@@ -121,7 +121,7 @@ export function ProjectMenu({
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<Link to="/projects" />}><Folder />Meus projetos</DropdownMenuItem>
+            <DropdownMenuItem render={<Link to="/internal/projects" />}><Folder />Meus projetos</DropdownMenuItem>
             <DropdownMenuItem onClick={save}>
               <Save />
               Baixar arquivo do projeto

@@ -1,0 +1,23 @@
+{
+  "id": "ites-demand-form",
+  "name": "ITES — Solicitação de demanda",
+  "category": "form",
+  "variant": "ites-public",
+  "description": "Formulário público de solicitação de demanda da ITES. O envio requer uma conta autenticada.",
+  "editableProperties": ["title", "description", "button", "eyebrow"],
+  "export": {
+    "componentName": "ItesDemandFormBlock",
+    "dependencies": ["react"],
+    "tailwindVersion": 4,
+    "sourceFile": "forms/ites-demand-form/ites-demand-form.tsx"
+  },
+  "defaults": {
+    "eyebrow": "Atendimento ITES",
+    "title": "Solicite apoio à ITES",
+    "description": "Conte o que seu grupo, coletivo ou instituição precisa. A equipe da ITES analisará sua solicitação.",
+    "button": "Continuar para enviar",
+    "href": "/solicitar-demanda"
+  },
+  "categoryName": "Formulários e contato",
+  "order": 233
+}

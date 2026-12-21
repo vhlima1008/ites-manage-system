@@ -70,7 +70,9 @@ export default function SignupConfirmPage() {
         if (pending.startsWith("/convite/aceitar?token=")) invitationPath = pending
         localStorage.removeItem("builder-pending-organization-invitation-v1")
       } catch { /* continuar para a rota padrão */ }
-      navigate(invitationPath || webPaths.projects, { replace: true })
+      let demandDraft = false
+      try { demandDraft = Boolean(sessionStorage.getItem("ites-public-demand-draft-v1")) } catch { /* manter o destino padrão */ }
+      navigate(invitationPath || (demandDraft ? "/solicitar-demanda" : webPaths.projects), { replace: true })
     } catch (cause) {
       if (
         cause instanceof AuthRequestError &&

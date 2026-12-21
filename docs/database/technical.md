@@ -4,11 +4,11 @@
 
 A ITES, incubadora associada ao IFRJ Campus Niterói, recebe solicitações de grupos e organizações de economia solidária, acompanha decisões e publica informação institucional. A base relacional preserva pessoas, organizações, demandas, papéis, páginas publicadas e trilhas de auditoria.
 
-O modelo acadêmico desta pasta é executável em PostgreSQL e independente do schema de produção aplicado pelo Flyway em `server/src/main/resources/db/migration/`. Ele não é uma migração concorrente nem é usado pela aplicação. A proposta e o modelo acadêmico precisam ser reconciliados com as 35 tabelas do produto antes de se declarar um único modelo físico final.
+O modelo acadêmico desta pasta é executável em PostgreSQL e independente do schema de produção aplicado pelo Flyway em `server/src/main/resources/db/migration/`. Ele não é uma migração concorrente nem é usado pela aplicação. A proposta e o modelo acadêmico precisam ser reconciliados com as 36 tabelas do produto antes de se declarar um único modelo físico final.
 
 O SGBD é PostgreSQL, compatível com a infraestrutura do produto. A validação documentada aqui foi executada em PostgreSQL 16. Os requisitos têm como fonte o [documento de referência da ITES](../requirements/proposta-portal-e-sistema-de-gestao-ites.pdf) (*Proposta de Desenvolvimento do Portal Web e Sistema de Gestão da ITES*).
 
-O [modelo operacional V30](operational-model.md) registra as tabelas e chaves estrangeiras usadas pela aplicação. O modelo a seguir descreve a entrega acadêmica.
+O [modelo operacional V34](operational-model.md) registra as tabelas e chaves estrangeiras usadas pela aplicação. O modelo a seguir descreve a entrega acadêmica.
 
 ## Modelo lógico
 
@@ -164,7 +164,7 @@ A validação limpa em `postgres:16-alpine` executou criação, carga, as 11 con
 
 Pendências documentadas:
 
-- `database/coursework/` ainda é independente das 35 tabelas físicas da aplicação e não deve ser aplicado no banco operacional.
+- `database/coursework/` ainda é independente das 36 tabelas físicas da aplicação e não deve ser aplicado no banco operacional.
 - As contas LOGIN foram exercitadas somente em banco descartável, com senhas temporárias que não foram preservadas; isso não valida a gestão de segredos de produção.
 - O modelo lógico nesta pasta representa o schema acadêmico; falta diagrama abrangente e sincronizado do schema real do produto.
 - O runtime da aplicação ainda precisa ser separado da identidade proprietária usada pelas migrações.

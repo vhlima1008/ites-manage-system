@@ -1,6 +1,6 @@
 # Modelo relacional operacional
 
-Inventário extraído do catálogo do PostgreSQL no Compose atualizado com Flyway V1–V30. São 35 tabelas de domínio. O Flyway mantém separadamente `flyway_schema_history`. A carga acadêmica usa outro schema e outro conjunto de identificadores.
+Inventário extraído do catálogo do PostgreSQL no Compose atualizado com Flyway V1–V34. São o modelo inclui histórico de atribuição e classificação de demandas e o projeto raiz de publicação institucional. O Flyway mantém separadamente `flyway_schema_history`. A carga acadêmica usa outro schema e outro conjunto de identificadores.
 
 ## Entidades por área
 
@@ -9,10 +9,12 @@ Inventário extraído do catálogo do PostgreSQL no Compose atualizado com Flywa
 | Conta e sessão | `users`, `email_tokens`, `refresh_tokens`, `user_sessions`, `user_recovery_codes`, `user_two_factor` |
 | Papéis e trilha ITES | `app_roles`, `app_permissions`, `app_user_roles`, `app_role_permissions`, `app_grant_events` |
 | Organizações e escopo | `organization_audit_events`, `organization_feature_availability`, `organization_feature_catalog`, `organization_invitations`, `organization_memberships`, `organization_permission_grants`, `organizations` |
-| Demandas | `demands`, `demand_events` |
+| Demandas | `demands`, `demand_events`, `demand_classification_events` |
 | Páginas institucionais | `institutional_pages`, `institutional_page_versions`, `institutional_page_events` |
 | Editor, projetos e publicações | `themes`, `projects`, `project_revisions`, `publications`, `publication_events`, `publication_review_requests`, `publication_versions`, `organization_page_templates`, `organization_page_template_versions` |
 | Formulários e respostas | `organization_forms`, `organization_form_versions`, `form_submissions` |
+
+A V31 acrescenta atribuição em `demands.assignee_id` e histórico imutável de classificação em `demand_classification_events`. As V32–V34 integram o formulário de solicitação ao projeto público raiz e corrigem a lista de blocos publicada.
 
 ## Relações do domínio ITES
 
@@ -26,6 +28,8 @@ flowchart LR
     app_role_permissions --> app_roles
     app_user_roles --> app_roles
     app_user_roles --> users
+    demand_classification_events --> demands
+    demand_classification_events --> users
     demand_events --> demands
     demand_events --> users
     demands --> organizations

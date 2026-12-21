@@ -149,7 +149,7 @@ export default function ProjectsPage() {
           ...initialDocument(),
           name: clean,
         })
-        navigate(`/editor/${project.id}`)
+        navigate(`/internal/editor/${project.id}`)
       } else if (target) {
         await renameProject(
           accessToken,

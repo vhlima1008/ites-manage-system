@@ -1,6 +1,6 @@
 # Estado de implementação da plataforma ITES
 
-Atualizado em 19/11/2026. Este documento registra a correção de autorização administrativa por escopo e a descoberta do editor da landing page pública.
+Atualizado em 20/12/2026. Este documento registra a correção de autorização administrativa por escopo e a descoberta do editor da landing page pública.
 
 ## Arquitetura atual
 
@@ -15,7 +15,7 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 - Organizações, membros, papéis e permissões explícitas.
 - Criação, classificação, decisão e acompanhamento de demandas com histórico.
 - Páginas institucionais com versões de rascunho, prévia, publicação e retirada do ar.
-- Landing page inicial representada por documento versionado e publicado; quando o sistema é inicializado com administrador e sem versão pública, `InstitutionalHomeProvisioner` publica o recurso `ites-homepage.json`.
+- Landing page e formulário público de demanda (`/solicitar-demanda`) no projeto raiz, representados por documento versionado e publicado; o visitante preenche antes do login e o rascunho é preservado até autenticar; quando o sistema é inicializado com administrador e sem versão pública, `InstitutionalHomeProvisioner` publica o recurso `ites-homepage.json`.
 - Editor institucional reutiliza o catálogo e o `PropertyEditor` já integrados, com adição, remoção, reordenação, edição de propriedades, prévia e recuperação da versão publicada como rascunho.
 - Papel `ADMINISTRATOR` recebe os grants cadastrados e grants futuros por trigger da migration V24; a V25 cadastra concessões analíticas e os demais papéis mantêm acesso explícito.
 - A autoridade do administrador é resolvida pelo papel persistido em cada operação de escopo organizacional. O bypass central não depende de JWT/cache e valida que a organização e cada projeto/tema consultados pertencem ao escopo informado. Usuários sem esse papel continuam sujeitos a membership, disponibilidade de módulo e grants explícitos.
@@ -23,7 +23,7 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 - Painel privado de demandas com filtros, indicadores, gráficos/tabelas configuráveis e persistência versionada no mesmo modelo de páginas, com grants dedicados.
 - Relatórios individuais com histórico, exportação CSV filtrada e impressão do navegador para salvar como PDF.
 - Respostas de formulários de projetos continuam consultáveis a partir da página da publicação, preservando a versão histórica do esquema e o controle por escopo organizacional/projeto.
-- Compose com serviços web, API e PostgreSQL, volume persistente e verificações de saúde.
+- Compose com serviços web, API e PostgreSQL, volume persistente e verificações de saúde; migrations V1–V34 aplicadas no ambiente local.
 - Pipeline GitHub Actions com verificações de frontend, backend, imagens e execução de smoke tests.
 
 ## Validações registradas
@@ -35,7 +35,7 @@ A interface combina o portal institucional, jornadas autenticadas e administraç
 - Fluxo HTTP da edição da página inicial é coberto por `ItesFlowTests.institutionalPageRequiresGrantsAndPublishesSavedDocument`, incluindo rascunho, persistência, publicação pública e negação a usuário sem grant. A validação Playwright no Compose também passou: login real, link do editor no portal, adição/remoção/reordenação de blocos, persistência após recarga, isolamento entre rascunho e versão pública, publicação visível na rota `/`, restauração da versão publicada e negação de edição sem sessão. A versão original foi restaurada e sua leitura pública final confirmou HTTP 200 e revisão 13.
 - A tela administrativa `Revisões` foi aberta pelo navegador autenticado e exibiu o estado vazio esperado sem erro de autoridade. A API de caixa de entrada e o endpoint de auditoria responderam HTTP 200 para a conta administrativa. A decisão de uma solicitação pendente foi validada pela suíte integrada, pois a base local não continha solicitações pendentes.
 - Compose: `docker compose config --quiet`, `docker compose build server web` e `docker compose up -d --build` concluíram sem erros. Os três serviços estão saudáveis. A rota pública do portal e a API da página inicial responderam HTTP 200; o painel foi confirmado como privado (rota institucional HTTP 404 e API sem autenticação HTTP 401).
-- Banco do Compose local: Flyway está na versão V26; o papel `ADMINISTRATOR` possui 17 de 17 permissões cadastradas; a página `inicio` está publicada com sete blocos e o registro do painel privado existe. A verificação não exibiu dados pessoais nem credenciais.
+- Banco do Compose local: Flyway está na versão V34; o papel `ADMINISTRATOR` possui 17 de 17 permissões cadastradas; a página `inicio` está publicada com sete blocos e o registro do painel privado existe. A verificação não exibiu dados pessoais nem credenciais.
 - Banco acadêmico: consultas, procedures, functions, triggers, constraints e perfis foram executados em PostgreSQL 16 dedicado; os resultados estão na pasta de evidências do banco.
 
 As validações anteriores desta seção foram realizadas em 18/11/2026; a regressão administrativa e o fluxo de navegador foram executados em 19/11/2026, conforme [evidências](security/admin-and-landing-validation.md). O build do backend no Dockerfile compila e empacota, mas não executa a suíte; os testes foram executados separadamente com Testcontainers. O ambiente de desenvolvimento em `http://localhost:3000` foi atualizado e permaneceu saudável após a recriação.
@@ -64,3 +64,11 @@ As validações anteriores desta seção foram realizadas em 18/11/2026; a regre
 - As visualizações analíticas agregam demandas. Respostas de formulários de projetos seguem suas páginas e autorizações atuais, sem agregação entre organizações.
 - Os dashboards persistidos são privados e versionados; ainda não há compartilhamento público.
 - A consulta administrativa apresenta até 500 demandas recentes; CSV está limitado a 10 mil registros por solicitação.
+
+
+## Validação atual (20/12/2026)
+
+- Playwright E2E no Compose local: 28/28 casos aprovados em Chromium. Inclui CT21 (Gestor de demandas), CT25 (fila “Todas”), CT28 (formulário público e retorno do login), além de CT07–CT09 (limites da descrição).
+- Backend: `./mvnw --batch-mode test` em JDK 25 com Testcontainers: 48 testes, 0 falhas.
+- Docker: rebuild de API e web concluído; PostgreSQL, API e web estão saudáveis. `GET /api/public/site/key` e `GET /api/public/ites-root/solicitar-demanda` respondem 200.
+- A migration V33 trata agregação de JSON; a V34 remove corretamente valores JSON `null` que V33 não identificava como SQL NULL. A V32 foi mantida intacta para preservar seu checksum.

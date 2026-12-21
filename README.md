@@ -28,7 +28,7 @@ Após entrar com a conta inicial, a administração pode criar contas de solicit
 
 Para habilitar cadastro público com confirmação por link, configure `MAILER_ENABLED=true`, `RESEND_API_KEY` e `MAIL_FROM_ADDRESS` de um domínio autorizado. O vínculo com uma organização não concede permissões administrativas.
 
-A página inicial é pública. O solicitante usa `/cadastro`, `/entrar` e `/demandas`. A equipe autorizada acessa `/administracao/demandas`, `/administracao/permissoes` e `/administracao/editor`. A API valida identidade e permissão no servidor.
+A página inicial é pública. A entrada e o formulário público de demandas ficam na página inicial (`/solicitar-demanda`); envio requer login e preserva os dados preenchidos. Após autenticar, o solicitante acompanha suas próprias demandas em `/internal/demandas`. A equipe autorizada acessa `/administracao/demandas`, `/administracao/permissoes` e `/administracao/editor`. A API valida identidade e permissão no servidor.
 
 ## Verificação local
 

@@ -34,7 +34,7 @@ test.describe("ST03 - Acompanhar minhas demandas", () => {
     await decideAsAdmin(own.decided.id, "Aceita para atendimento", justification)
 
     page = await browser.newPage()
-    await loginAndOpen(page, owner, "/demandas")
+    await loginAndOpen(page, owner, "/internal/demandas")
     await expect(page.getByRole("heading", { name: "Solicitações enviadas" })).toBeVisible()
   })
 

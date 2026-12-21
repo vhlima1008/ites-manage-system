@@ -55,7 +55,7 @@ export default function GrantsPage() {
       setCreating(false)
     }
   }
-  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/administracao/demandas">Demandas</Link></header><h1>Permissões de usuários</h1>
+  return <main className="ites-page"><header className="ites-header"><Link to="/">ITES · IFRJ Niterói</Link><Link to="/internal/administracao/demandas">Demandas</Link></header><h1>Permissões de usuários</h1>
     {canManageUsers && <section className="ites-card"><h2>Criar acesso de solicitante</h2><p>A conta fica ativa sem confirmação por e-mail. A senha não será enviada pelo sistema.</p><form className="ites-form" onSubmit={event => void createAccount(event)}>
       <label>Nome<input required maxLength={80} value={newUser.firstName} onChange={event => setNewUser({ ...newUser, firstName: event.target.value })} /></label>
       <label>Sobrenome<input required maxLength={80} value={newUser.lastName} onChange={event => setNewUser({ ...newUser, lastName: event.target.value })} /></label>

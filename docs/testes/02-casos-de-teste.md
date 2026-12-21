@@ -1,6 +1,6 @@
 # 2. Casos de teste
 
-25 casos de teste em 5 suítes. Os passos detalhados estão nos [procedimentos](03-suites-e-procedimentos.md), e cada caso está automatizado no script indicado.
+28 casos de teste em 6 suítes. Os passos detalhados estão nos [procedimentos](03-suites-e-procedimentos.md), e cada caso está automatizado no script indicado.
 
 **Técnicas:** CE = classes de equivalência; AVL = análise de valor-limite.
 
@@ -28,15 +28,15 @@
 
 | CT | Objetivo | Técnica | Dados de entrada | Resultado esperado |
 |---|---|---|---|---|
-| CT01 | Entrar com credenciais válidas a partir de uma rota protegida | CE válida | `/demandas` sem sessão; e-mail e senha corretos | Vai para `/entrar`; depois do login volta a `/demandas`, com "Minhas demandas" e o botão "Sair" |
-| CT02 | Recusar senha incorreta | CE inválida | e-mail correto; senha `SenhaErrada#123` | Alerta "E-mail ou senha incorretos…"; continua em `/entrar`; `/demandas` segue bloqueada |
+| CT01 | Entrar com credenciais válidas a partir de uma rota protegida | CE válida | `/internal/demandas` sem sessão; e-mail e senha corretos | Vai para `/entrar`; depois do login volta a `/internal/demandas`, com "Minhas demandas" e o botão "Sair" |
+| CT02 | Recusar senha incorreta | CE inválida | e-mail correto; senha `SenhaErrada#123` | Alerta "E-mail ou senha incorretos…"; continua em `/entrar`; `/internal/demandas` segue bloqueada |
 | CT03 | Rejeitar e-mail com domínio final de 1 caractere | AVL (limite externo) | `e2e.limite@ites.c` | Mensagem "Informe um e-mail válido."; nenhum login enviado |
 | CT04 | Rejeitar senha em branco | CE inválida | e-mail válido; senha vazia | Mensagem "Digite sua senha." |
 | CT05 | Bloquear área administrativa sem sessão | CE inválida | `/administracao/demandas` sem login | Redirecionamento para `/entrar` |
 
 ## ST02 — Registrar demanda (HU04) · `e2e/tests/st02-registrar-demanda.spec.ts`
 
-**Pré-condição comum:** solicitante autenticado em `/demandas`. Serviço "Comercialização" e urgência "Média", salvo quando indicado.
+**Pré-condição comum:** solicitante autenticado em `/internal/demandas`. Serviço "Comercialização" e urgência "Média", salvo quando indicado.
 
 | CT | Objetivo | Técnica | Dados de entrada | Resultado esperado |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@
 
 | CT | Objetivo | Técnica | Dados de entrada | Resultado esperado |
 |---|---|---|---|---|
-| CT13 | Listar só as próprias demandas | CE (própria x de outra pessoa) | Login de A em `/demandas` | Aparecem os 2 códigos de A; o código de B não aparece |
+| CT13 | Listar só as próprias demandas | CE (própria x de outra pessoa) | Login de A em `/internal/demandas` | Aparecem os 2 códigos de A; o código de B não aparece |
 | CT14 | Mostrar situação e decisão | CE (com x sem decisão) | Mesma sessão do CT13 | Demanda decidida: "Situação: Aceita para atendimento" e "Decisão: <justificativa>"; a outra segue Pendente, sem decisão |
 
 ## ST04 — Análise e decisão de demandas (HU06 e HU07) · `e2e/tests/st04-decidir-demanda.spec.ts`
@@ -81,3 +81,4 @@
 | CT22 | Exibir a página inicial publicada | CE (publicada) | `/` | A API devolve a página inicial (200); portal exibido, sem "indisponível" nem "carregando" |
 | CT23 | Não exibir página sem publicação | CE (cadastrada sem publicação) | `/institucional/<página não publicada>` | "Esta página ainda não foi publicada."; nenhum título nem conteúdo |
 | CT24 | Tratar endereço inexistente | CE (inexistente) | `/institucional/pagina-que-nao-existe-e2e` | "Esta página ainda não foi publicada."; link "Enviar demanda" disponível |
+| CT28 | Formulário público de demanda | Fluxo visitante → login → envio | `/solicitar-demanda`; descrição válida; solicitante criado via API | Dados preservados após login e demanda criada com código ITES- |

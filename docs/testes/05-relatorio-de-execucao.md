@@ -1,6 +1,6 @@
 # 5. Relatório de execução dos testes
 
-Os testes rodam no job `e2e` do GitHub Actions, que sobe a aplicação real em Docker (PostgreSQL, API Spring Boot e portal) e executa os casos com o Playwright no Chromium. Na execução final (**EX02**), 23 dos 25 casos passaram. Os 2 reprovados correspondem a **duas falhas reais** do sistema (F01 e F02), descritas no fim deste relatório.
+Os testes rodam no job `e2e` do GitHub Actions, que sobe a aplicação real em Docker (PostgreSQL, API Spring Boot e portal) e executa os casos com o Playwright no Chromium. As execuções EX01 e EX02 abaixo são registros históricos. Em 20/12/2026, a execução local atual do Playwright Chromium passou em 28 de 28 casos, incluindo os antigos CT21/CT25 e o novo CT28.
 
 ## Onde estão as evidências
 
@@ -11,6 +11,10 @@ Os testes rodam no job `e2e` do GitHub Actions, que sobe a aplicação real em D
   - `test-results/`: capturas de tela, vídeo e trace (`trace.zip`) dos casos que falharam. O trace abre com `npx playwright show-trace` e mostra cada requisição feita à API.
 
 ## Execuções
+
+| Execução | Data | Ambiente | Aprovados | Reprovados | Não executados | Observação |
+|---|---|---|---:|---:|---:|---|
+| Local atual | 20/12/2026 | Compose local, Chromium | 28 | 0 | 0 | `npm test`, 6 suítes; relatório gerado localmente em `e2e/playwright-report/` |
 
 | Execução | Data | Versão (commit) | Link | Aprovados | Reprovados | Não executados | Duração |
 |---|---|---|---|---|---|---|---|
@@ -58,11 +62,11 @@ A análise do erro do CT16 mostrou que o problema estava no sistema, não no pas
 2. Foi criado o **CT25**, que testa especificamente a fila sem filtro ("Todas", o padrão da tela) e deve reprovar enquanto a F02 existir.
 3. CT20 e CT21 passaram a conferir o **código de resposta da API** (403 ou 200), deixando explícito o motivo de cada resultado.
 
-**Resultado esperado na EX02:** 25 casos; 23 aprovados e 2 reprovados (CT21 por F01 e CT25 por F02), até que a equipe corrija os defeitos.
+**Resultado histórico esperado na EX02:** 25 casos; 23 aprovados e 2 reprovados (CT21 por F01 e CT25 por F02). Os defeitos foram corrigidos posteriormente e passaram na execução local atual.
 
 ## EX02 — resultados
 
-Execução seguinte ao ajuste dos testes, com os 25 casos. O resultado foi exatamente o esperado.
+Registro histórico da execução seguinte ao ajuste dos testes, ainda com os 25 casos daquela versão. O resultado foi exatamente o esperado para os defeitos então existentes.
 
 | CT | Obtido |
 |---|---|
@@ -75,7 +79,7 @@ Execução seguinte ao ajuste dos testes, com os 25 casos. O resultado foi exata
 
 **Critério de aceitação:** atendido para HU01, HU02, HU04, HU05 e HU07. **Não atendido** para HU06 (análise da fila) até a correção de F01 e F02. Depois da correção, basta rodar o CI de novo: CT21 e CT25 devem passar sem mudar os testes.
 
-## Falhas identificadas
+## Falhas históricas identificadas (resolvidas)
 
 ### F01 — O papel "Gestor de demandas" não tem nenhuma permissão (CT21)
 
@@ -97,3 +101,7 @@ Execução seguinte ao ajuste dos testes, com os 25 casos. O resultado foi exata
 ### Observação de usabilidade (CT09 e CT12)
 
 A tela aceita enviar uma descrição que só tem 10 caracteres por causa de espaços nas pontas, e uma condição "Outra" preenchida só com espaços. O servidor recusa corretamente, mas a mensagem é genérica ("Confira os dados e tente novamente."). Sugestão: validar sem os espaços também na tela e dizer qual campo está errado.
+
+## Execução local atual — 20/12/2026
+
+O Playwright executou 28 casos nas seis suítes contra o Compose local. Resultado: **28 aprovados, 0 reprovados, 0 não executados**. CT21 (papel Gestor de demandas), CT25 (fila sem filtro), CT22 (página inicial publicada) e CT28 (formulário público com preservação do rascunho durante login) passaram. CT07, CT08 e CT09 também passaram com os limites de descrição. A execução produziu relatório HTML em `e2e/playwright-report/` e JSON em `e2e/resultados/resultados.json`.

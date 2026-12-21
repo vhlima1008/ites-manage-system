@@ -1,6 +1,6 @@
 # 3. Suítes e procedimentos de teste
 
-Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem um procedimento (PT) que diz a ordem de execução, a preparação dos dados e as verificações. O script Playwright de cada suíte implementa o seu procedimento, com comentários explicando cada passo e cada verificação.
+Os casos estão agrupados em 6 suítes, uma por funcionalidade. Cada suíte tem um procedimento (PT) que diz a ordem de execução, a preparação dos dados e as verificações. O script Playwright de cada suíte implementa o seu procedimento, com comentários explicando cada passo e cada verificação.
 
 | Suíte | Funcionalidade | Casos | Procedimento | Script |
 |---|---|---|---|---|
@@ -8,7 +8,8 @@ Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem 
 | ST02 | Registrar demanda (HU04) | CT06 a CT12 | PT02 | `e2e/tests/st02-registrar-demanda.spec.ts` |
 | ST03 | Acompanhar minhas demandas (HU05) | CT13, CT14 | PT03 | `e2e/tests/st03-acompanhar-demandas.spec.ts` |
 | ST04 | Análise e decisão (HU06, HU07) | CT15 a CT21, CT25 | PT04 | `e2e/tests/st04-decidir-demanda.spec.ts` |
-| ST05 | Portal público (HU01) | CT22 a CT24 | PT05 | `e2e/tests/st05-portal-publico.spec.ts` |
+| ST05 | Portal público e formulário público (HU01, HU04) | CT22 a CT24, CT28 | PT05 | `e2e/tests/st05-portal-publico.spec.ts` |
+| ST06 | Perfil e relatórios (HU03, HU10) | CT26, CT27 | PT06 | `e2e/tests/st06-perfil-relatorios.spec.ts` |
 
 ## Ambiente de execução (comum a todos os procedimentos)
 
@@ -30,16 +31,16 @@ Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem 
 | Passo | Ação (automatizada) | Resultado esperado |
 |---|---|---|
 | 1 | Criar a conta de teste pela API | Conta criada com o papel Solicitante |
-| 2 | **CT01:** abrir `/demandas` sem sessão | Redirecionamento para `/entrar` |
-| 3 | **CT01:** informar e-mail e senha corretos e clicar em "Entrar" | Volta a `/demandas`; "Minhas demandas" e "Sair" visíveis |
-| 4 | **CT02:** em nova sessão, informar a senha errada | Alerta "E-mail ou senha incorretos…"; `/demandas` continua bloqueada |
+| 2 | **CT01:** abrir `/internal/demandas` sem sessão | Redirecionamento para `/entrar` |
+| 3 | **CT01:** informar e-mail e senha corretos e clicar em "Entrar" | Volta a `/internal/demandas`; "Minhas demandas" e "Sair" visíveis |
+| 4 | **CT02:** em nova sessão, informar a senha errada | Alerta "E-mail ou senha incorretos…"; `/internal/demandas` continua bloqueada |
 | 5 | **CT03:** informar `e2e.limite@ites.c` | "Informe um e-mail válido."; permanece em `/entrar` |
 | 6 | **CT04:** informar e-mail válido e senha vazia | "Digite sua senha." |
 | 7 | **CT05:** abrir `/administracao/demandas` sem sessão | Redirecionamento para `/entrar` |
 
 ## PT02 — Registrar demanda (CT06 a CT12)
 
-**Pré-condição:** solicitante autenticado em `/demandas` (um login para a suíte).
+**Pré-condição:** solicitante autenticado em `/internal/demandas` (um login para a suíte).
 
 **Ordem:** os casos válidos e inválidos se alternam. Antes de cada caso, a quantidade de demandas listadas é anotada. Depois do envio, a página é recarregada para ler o estado gravado no servidor e conferir se a quantidade aumentou em 1 (válido) ou ficou igual (inválido). Assim nenhum caso depende do resultado do anterior.
 
@@ -62,7 +63,7 @@ Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem 
 |---|---|---|
 | 1 | Criar os solicitantes A e B; A registra 2 demandas e B registra 1 | Demandas criadas, todas Pendentes |
 | 2 | A equipe aceita uma demanda de A, com justificativa | Demanda de A em "Aceita para atendimento" |
-| 3 | A entra pela tela de login em `/demandas` | Lista "Solicitações enviadas" visível |
+| 3 | A entra pela tela de login em `/internal/demandas` | Lista "Solicitações enviadas" visível |
 | 4 | **CT13:** ler os códigos exibidos | Exatamente os 2 códigos de A; o de B não aparece |
 | 5 | **CT14:** conferir os cartões | Decidida: nova situação e "Decisão: <justificativa>"; a outra segue Pendente, sem decisão |
 
@@ -84,7 +85,7 @@ Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem 
 | 8 | **CT20:** em nova sessão, o solicitante comum abre `/administracao/demandas` | API responde 403; "Você não tem permissão para consultar demandas."; nenhum cartão |
 | 9 | **CT21:** criar um usuário com o papel Gestor de demandas, abrir `/administracao/demandas` e filtrar por "Pendente" | API responde 200; a fila exibe as demandas pendentes |
 
-## PT05 — Portal público (CT22 a CT24)
+## PT05 — Portal público e formulário público (CT22 a CT24 e CT28)
 
 **Pré-condição:** nenhum login.
 
@@ -93,3 +94,5 @@ Os casos estão agrupados em 5 suítes, uma por funcionalidade. Cada suíte tem 
 | 1 | **CT22:** abrir `/` | Página inicial publicada (resposta 200 da API) exibida |
 | 2 | **CT23:** consultar a lista de páginas pela API e escolher uma sem versão publicada (resposta 404); abrir `/institucional/<slug>` | "Esta página ainda não foi publicada."; nenhum conteúdo. Se todas estiverem publicadas, o caso é marcado como ignorado |
 | 3 | **CT24:** abrir `/institucional/pagina-que-nao-existe-e2e` | "Esta página ainda não foi publicada." |
+
+| 4 | **CT28:** abrir a página pública, preencher a necessidade e continuar sem sessão | Redireciona ao login com rascunho preservado; após autenticar, permite enviar e mostra o código ITES criado |

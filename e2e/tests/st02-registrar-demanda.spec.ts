@@ -49,7 +49,7 @@ test.describe("ST02 - Registrar demanda", () => {
   test.beforeAll(async ({ browser }) => {
     requester = await createUser("Registro")
     page = await browser.newPage()
-    await loginAndOpen(page, requester, "/demandas")
+    await loginAndOpen(page, requester, "/internal/demandas")
   })
 
   test.afterEach(async ({}, testInfo) => {

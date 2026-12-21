@@ -153,6 +153,7 @@ import { BlocksSoDialog02Block as Block149 } from "./applications/blocks-so-dial
 import { BlocksSoDialog03Block as Block150 } from "./applications/blocks-so-dialog-03/blocks-so-dialog-03"
 import { BlocksSoDialog04Block as Block151 } from "./applications/blocks-so-dialog-04/blocks-so-dialog-04"
 import { BlocksSoDialog06Block as Block152 } from "./applications/blocks-so-dialog-06/blocks-so-dialog-06"
+import { ItesDemandFormBlock as Block153 } from "./forms/ites-demand-form/ites-demand-form"
 
 export const blockComponents = {
   "hero-classic": Block0,
@@ -308,6 +309,7 @@ export const blockComponents = {
   "blocks-so-dialog-03": Block150,
   "blocks-so-dialog-04": Block151,
   "blocks-so-dialog-06": Block152,
+  "ites-demand-form": Block153,
 } as const
 
 export const registry: Definition[] = [
@@ -9263,7 +9265,7 @@ export const registry: Definition[] = [
       "eyebrow": "Contato",
       "title": "Entre em contato com a ITES",
       "button": "Enviar uma demanda",
-      "href": "/demandas/nova",
+      "href": "/solicitar-demanda",
       "description": "Incubadora Tecnológica de Economia Solidária · IFRJ Campus Niterói",
       "layoutWidth": "full",
       "layoutGutter": 0,
@@ -10285,6 +10287,35 @@ export const registry: Definition[] = [
     },
     "group": "application"
   }, component: Block152 },
+  { ...{
+    "id": "ites-demand-form",
+    "name": "ITES — Solicitação de demanda",
+    "category": "form",
+    "variant": "ites-public",
+    "description": "Formulário público de solicitação de demanda da ITES. O envio requer uma conta autenticada.",
+    "editableProperties": [
+      "title",
+      "description",
+      "button",
+      "eyebrow"
+    ],
+    "export": {
+      "componentName": "ItesDemandFormBlock",
+      "dependencies": [
+        "react"
+      ],
+      "tailwindVersion": 4,
+      "sourceFile": "forms/ites-demand-form/ites-demand-form.tsx"
+    },
+    "defaults": {
+      "eyebrow": "Atendimento ITES",
+      "title": "Solicite apoio à ITES",
+      "description": "Conte o que seu grupo, coletivo ou instituição precisa. A equipe da ITES analisará sua solicitação.",
+      "button": "Continuar para enviar",
+      "href": "/solicitar-demanda"
+    },
+    "group": "forms"
+  }, component: Block153 },
 ]
 
 export const categories = [

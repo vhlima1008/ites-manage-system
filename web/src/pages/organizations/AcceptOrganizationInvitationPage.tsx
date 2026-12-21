@@ -68,7 +68,7 @@ export default function AcceptOrganizationInvitationPage() {
     description={accepted
       ? "Seu membership está ativo. Uma pessoa administradora pode conceder as permissões de que você precisa."
       : invitation ? `Este convite foi enviado para ${invitation.email}.` : "Confira o link ou peça um novo convite à pessoa administradora."}
-    footer={accepted ? <Link to="/projects" className="font-semibold text-primary hover:underline">Continuar para projetos</Link> : null}
+    footer={accepted ? <Link to="/internal/projects" className="font-semibold text-primary hover:underline">Continuar para projetos</Link> : null}
   >
     {invitationError ? <p role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{invitationError}</p> : null}
     {invitation && !canAccept && !accepted ? <p role="status" className="mb-4 rounded-md border p-3 text-sm">{invitation.state === "PENDING" ? "Este convite expirou." : `Estado do convite: ${invitation.state.toLocaleLowerCase("pt-BR")}.`}</p> : null}

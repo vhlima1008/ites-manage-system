@@ -72,7 +72,7 @@ function PublicationCard({ publication }: { publication: Publication }) {
       <CardDescription>Publicado em {publishedAt ? new Date(publishedAt).toLocaleDateString("pt-BR") : "—"} · {publication.views} visualizações</CardDescription>
     </CardHeader>
     <CardFooter className="px-4"><a href={publicUrl(publication.publicKey)} target="_blank" rel="noreferrer" aria-label={`Abrir ${publication.projectName} na web`} className="relative z-20 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm font-medium text-primary transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">Abrir site publicado <ArrowUpRight className="size-4" aria-hidden="true" /></a></CardFooter>
-    <Link to={`/publications/${publication.projectId}`} aria-label={`Ver detalhes da publicação ${publication.projectName}`} className="absolute inset-0 z-10 rounded-md focus-visible:ring-2 focus-visible:ring-ring" />
+    <Link to={`/internal/publications/${publication.projectId}`} aria-label={`Ver detalhes da publicação ${publication.projectName}`} className="absolute inset-0 z-10 rounded-md focus-visible:ring-2 focus-visible:ring-ring" />
   </Card>
 }
 
