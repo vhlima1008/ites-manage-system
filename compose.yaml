@@ -19,6 +19,23 @@ services:
     networks:
       - ites
 
+  migration-lineage:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${DB_DATABASE:-ites}
+      PGUSER: ${DB_MIGRATION_USERNAME:-${DB_USERNAME:-ites}}
+      PGPASSWORD: ${DB_MIGRATION_PASSWORD:-${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}}
+    volumes:
+      - ./database/repair_v28_lineage.sql:/repair_v28_lineage.sql:ro
+    command: ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-f", "/repair_v28_lineage.sql"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ites
+
   server:
     build:
       context: ./server
@@ -50,6 +67,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migration-lineage:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD

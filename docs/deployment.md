@@ -27,6 +27,31 @@ Em produção, provisione duas contas LOGIN distintas, ambas sem privilégios de
 3. Em Dokploy, configure `SPRING_PROFILES_ACTIVE=production`, `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD`, `DB_RUNTIME_USERNAME` e `DB_RUNTIME_PASSWORD`. Use a conta de migração exclusivamente para Flyway e a de runtime para o datasource. O perfil exige cookie seguro. Configure `APP_BASE_URL` e `AUTH_BROWSER_ORIGINS` com a origem HTTPS pública.
 4. Verifique em homologação o login, a fila, a criação de demanda e o histórico. A conta de runtime deve receber erro ao alterar o schema, modificar eventos ou consultar `flyway_schema_history`.
 
+### Histórico legado da migration V28
+
+Branches históricos usaram `V28` para scripts diferentes: `root_page_navigation`
+no `dev` antigo e `demand_manager_permissions` na linha atual. Se Flyway reportar
+exatamente o checksum aplicado `780918752` contra o checksum local `-1577935527`,
+faça backup antes e rode `repair` com as credenciais de migration; depois inicie
+a aplicação para executar as migrations pendentes (incluindo V35, que garante as
+permissões de `DEMAND_MANAGER`). O `repair` atualiza o histórico, não executa SQL.
+
+Com o container do servidor parado, o Flyway CLI pode ser executado na rede Compose:
+
+```sh
+docker compose stop server
+docker run --rm --network ites-manage-system_ites \
+  -v "$PWD/server/src/main/resources/db/migration:/flyway/sql:ro" \
+  redgate/flyway:12-alpine repair \
+  -url="jdbc:postgresql://postgres:5432/${DB_DATABASE:-ites}" \
+  -user="$DB_MIGRATION_USERNAME" -password="$DB_MIGRATION_PASSWORD"
+docker compose up -d server
+```
+
+Confirme o checksum, o resultado das migrations e a saúde do servidor. Não execute
+`repair` para outros erros de checksum: investigue a alteração e restaure ou crie
+uma nova migration conforme necessário.
+
 Exemplo de backup para uma máquina com acesso ao projeto Compose e credenciais da base. Execute com uma conta autorizada a ler todos os objetos. Armazene o arquivo em destino protegido e fora do host de produção.
 
 ```sh
