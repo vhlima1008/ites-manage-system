@@ -7,7 +7,6 @@ export function FooterClassicBlock({ props: p, editor }: { props: BlockProps; ed
     <footer className="builder-block builder-block--footer flex flex-wrap justify-between gap-8 border-t">
       <div>
         <strong className="text-xl">
-          ✳{" "}
           <InlineText editor={editor} focusable={false} target={{ kind: "property", key: "title" }} value={p.title} label="título do site" />
         </strong>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -20,7 +19,7 @@ export function FooterClassicBlock({ props: p, editor }: { props: BlockProps; ed
             <InlineText editor={editor} focusable={false} target={{ kind: "item", id: item.id, key: "title" }} value={item.title} label="texto da navegação" />
           </a>
         ))}
-        <span>© {new Date().getFullYear()} Studio</span>
+        <span>© {new Date().getFullYear()} {p.title}</span>
       </div>
     </footer>
   )

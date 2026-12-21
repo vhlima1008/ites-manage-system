@@ -295,5 +295,123 @@
         }
       ]
     }
-  ]
+  ],
+  "navbar": {
+    "id": "ites-navbar",
+    "definitionId": "navbar-classic",
+    "props": {
+      "title": "ITES · IFRJ Niterói",
+      "description": "Portal institucional",
+      "button": "Enviar demanda",
+      "href": "/solicitar-demanda",
+      "eyebrow": "",
+      "logoHref": "/",
+      "imageUrl": "",
+      "imageAlt": "",
+      "showThemeToggle": true,
+      "items": [
+        {
+          "id": "inicio",
+          "title": "Início",
+          "description": "",
+          "href": "/",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "quem-somos",
+          "title": "Quem somos",
+          "description": "",
+          "href": "/institucional/quem-somos",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "projetos",
+          "title": "Projetos",
+          "description": "",
+          "href": "/institucional/projetos",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "noticias",
+          "title": "Notícias",
+          "description": "",
+          "href": "/institucional/noticias",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "publicacoes",
+          "title": "Publicações",
+          "description": "",
+          "href": "/institucional/publicacoes",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "contato",
+          "title": "Contato",
+          "description": "",
+          "href": "/institucional/contato",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "demanda",
+          "title": "Enviar demanda",
+          "description": "",
+          "href": "/solicitar-demanda",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "acessar",
+          "title": "Acessar",
+          "description": "",
+          "href": "/entrar",
+          "value": "",
+          "features": []
+        }
+      ]
+    }
+  },
+  "footer": {
+    "id": "ites-footer",
+    "definitionId": "footer-classic",
+    "props": {
+      "title": "ITES · IFRJ Niterói",
+      "description": "Incubadora Tecnológica de Economia Solidária · IFRJ Campus Niterói",
+      "button": "Enviar demanda",
+      "href": "/solicitar-demanda",
+      "eyebrow": "",
+      "items": [
+        {
+          "id": "inicio",
+          "title": "Início",
+          "description": "",
+          "href": "/",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "contato",
+          "title": "Contato",
+          "description": "",
+          "href": "/institucional/contato",
+          "value": "",
+          "features": []
+        },
+        {
+          "id": "demanda",
+          "title": "Enviar demanda",
+          "description": "",
+          "href": "/solicitar-demanda",
+          "value": "",
+          "features": []
+        }
+      ]
+    }
+  }
 }

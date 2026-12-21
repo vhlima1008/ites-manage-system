@@ -23,7 +23,7 @@ export function AboutClassicBlock({
   editor?: InlineEditor
 }) {
   const sectionId = useId()
-  const imageUrl = safeImageUrl(p.imageUrl || DEFAULT_ABOUT_IMAGE)
+  const imageUrl = safeImageUrl(p.imageUrl === "" ? "" : (p.imageUrl || DEFAULT_ABOUT_IMAGE))
   const imageAlt = p.imageAlt || DEFAULT_ABOUT_ALT
   const link = (
     <Button
@@ -99,11 +99,9 @@ export function AboutClassicBlock({
         <div className="max-w-2xl">
           {heading}
           <div className="mt-7">{link}</div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            No credit card required · Made for your next idea
-          </p>
+          {typeof p.note === "string" && p.note && <p className="mt-4 text-xs text-muted-foreground">{p.note}</p>}
         </div>
-        <div className="overflow-hidden rounded-2xl border bg-muted">{art}</div>
+        {p.imageUrl !== "" && <div className="overflow-hidden rounded-2xl border bg-muted">{art}</div>}
       </div>
     </section>
   )
