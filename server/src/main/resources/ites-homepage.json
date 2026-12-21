@@ -413,5 +413,41 @@
         }
       ]
     }
+  },
+  "theme": {
+    "preset": "Base",
+    "mode": "dark",
+    "light": {
+      "primary": "#006dc8",
+      "secondary": "#f3f4f6",
+      "accent": "#cfe9fd",
+      "background": "#f3f4f6",
+      "foreground": "#111827",
+      "card": "#ffffff",
+      "border": "#e5e7eb",
+      "muted": "#5b6882",
+      "success": "#16803d",
+      "destructive": "#dc2626"
+    },
+    "dark": {
+      "primary": "#009afc",
+      "secondary": "#282828",
+      "accent": "#303030",
+      "background": "#171717",
+      "foreground": "#f4f4f4",
+      "card": "#202020",
+      "border": "#383838",
+      "muted": "#b8b8b8",
+      "success": "#4ade80",
+      "destructive": "#f87171"
+    },
+    "headingFont": "Inter Variable",
+    "bodyFont": "Inter Variable",
+    "headingSize": 100,
+    "bodySize": 100,
+    "lineHeight": 1.5,
+    "letterSpacing": 0,
+    "radius": 8,
+    "shadow": 0
   }
 }

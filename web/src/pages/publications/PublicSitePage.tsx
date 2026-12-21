@@ -25,8 +25,10 @@ export default function PublicSitePage({ rootKey }: { rootKey?: string }) {
     ? storedPreference.value
     : parsePublishedThemePreference(localStorage.getItem(publishedThemeStorageKey(key)))
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches)
-  const mode = resolvePublishedThemeMode(preference, systemDark)
   const publishedTheme = page?.document.theme ?? fallbackTheme
+  const mode = preference === "system" && rootKey
+    ? publishedTheme.mode
+    : resolvePublishedThemeMode(preference, systemDark)
   const activeTheme = useMemo(() => ({ ...publishedTheme, mode }), [publishedTheme, mode])
   useEffect(() => {
     const storageKey = publishedThemeStorageKey(key)
